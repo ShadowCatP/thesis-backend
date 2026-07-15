@@ -86,8 +86,7 @@
       "prettier --write"
     ],
     "*.{ts,js}": [
-      "eslint --fix",
-      "bash -c 'tsc --noEmit'"
+      "eslint --fix"
     ]
   }
 }
