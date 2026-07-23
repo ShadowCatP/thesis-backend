@@ -1,0 +1,7 @@
+services:
+  app:
+    build: .
+    container_name: backend-staging
+    restart: unless-stopped
+    env_file: .env
+    network_mode: host
