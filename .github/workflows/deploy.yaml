@@ -38,13 +38,16 @@ jobs:
   deploy:
     needs: test
     runs-on: [self-hosted, Linux, ARM64]
+    environment: staging
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
       - name: Write .env
-        run: echo "${{ secrets.STAGING_ENV_FILE }}" > .env
+        run: |
+          echo "DATABASE_URL=${{ secrets.DATABASE_URL }}" >> .env
+          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
 
       - name: Build image
         run: docker compose build
