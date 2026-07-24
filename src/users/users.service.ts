@@ -21,4 +21,11 @@ export class UsersService {
   create(data: Prisma.UserCreateInput) {
     return this.db.user.create({ data });
   }
+
+  updateRefreshTokenHash(userId: string, refreshTokenHash: string | null) {
+    return this.db.user.update({
+      where: { id: userId },
+      data: { refreshTokenHash },
+    });
+  }
 }
