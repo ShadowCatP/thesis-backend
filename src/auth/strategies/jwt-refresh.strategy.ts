@@ -4,10 +4,10 @@ import { PassportStrategy } from '@nestjs/passport';
 import type { Request } from 'express';
 import { Strategy } from 'passport-jwt';
 import { JwtPayload } from '../types/jwt-payload.type';
+import { REFRESH_COOKIE_NAME } from '../auth.config';
+import { getCookie } from '../../common/utils/cookies';
 
-const cookieExtractor = (req: Request): string | null => {
-  return (req?.cookies?.refreshToken as string) ?? null;
-};
+const getRefreshCookie = getCookie(REFRESH_COOKIE_NAME);
 
 @Injectable()
 export class JwtRefreshStrategy extends PassportStrategy(
@@ -16,14 +16,14 @@ export class JwtRefreshStrategy extends PassportStrategy(
 ) {
   constructor(configService: ConfigService) {
     super({
-      jwtFromRequest: cookieExtractor,
+      jwtFromRequest: getRefreshCookie,
       secretOrKey: configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
       passReqToCallback: true,
     });
   }
 
   validate(req: Request, payload: JwtPayload) {
-    const refreshToken = cookieExtractor(req);
+    const refreshToken = getRefreshCookie(req);
     if (!refreshToken) throw new UnauthorizedException();
 
     return {
