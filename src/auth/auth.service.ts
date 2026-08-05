@@ -1,15 +1,17 @@
 import {
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { UsersService } from '../users/users.service';
-import { JwtService, JwtSignOptions } from '@nestjs/jwt';
-import { RegisterDto } from './dtos/register.dto';
+import type { ConfigType } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcrypt';
+import { UsersService } from '../users/users.service';
+import { authConfig } from './auth.config';
 import { LoginDto } from './dtos/login.dto';
-import { ConfigService } from '@nestjs/config';
+import { RegisterDto } from './dtos/register.dto';
 import { JwtPayload } from './types/jwt-payload.type';
 
 @Injectable()
@@ -17,7 +19,7 @@ export class AuthService {
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
-    private configService: ConfigService,
+    @Inject(authConfig.KEY) private authCfg: ConfigType<typeof authConfig>,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -65,16 +67,12 @@ export class AuthService {
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {
-        secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
-        expiresIn: this.configService.getOrThrow<string>(
-          'JWT_ACCESS_EXPIRATION',
-        ) as JwtSignOptions['expiresIn'],
+        secret: this.authCfg.jwt.accessSecret,
+        expiresIn: this.authCfg.jwt.accessExpiration,
       }),
       this.jwtService.signAsync(payload, {
-        secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
-        expiresIn: this.configService.getOrThrow<string>(
-          'JWT_REFRESH_EXPIRATION',
-        ) as JwtSignOptions['expiresIn'],
+        secret: this.authCfg.jwt.refreshSecret,
+        expiresIn: this.authCfg.jwt.refreshExpiration,
       }),
     ]);
 

@@ -7,9 +7,15 @@ import { UsersModule } from '../users/users.module';
 import { ConfigModule } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
+import { authConfig } from './auth.config';
 
 @Module({
-  imports: [UsersModule, ConfigModule, PassportModule, JwtModule.register({})],
+  imports: [
+    UsersModule,
+    ConfigModule.forFeature(authConfig),
+    PassportModule,
+    JwtModule.register({}),
+  ],
   providers: [AuthService, JwtStrategy, JwtRefreshStrategy],
   controllers: [AuthController],
 })

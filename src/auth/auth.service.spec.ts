@@ -3,6 +3,8 @@ import { AuthService } from './auth.service';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { ConfigModule } from '@nestjs/config';
+import { authConfig } from './auth.config';
+import { mockAuthConfig } from './test/auth.config.mock';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -37,6 +39,10 @@ describe('AuthService', () => {
           useValue: {
             signAsync: jest.fn(),
           },
+        },
+        {
+          provide: authConfig.KEY,
+          useValue: mockAuthConfig,
         },
       ],
     }).compile();

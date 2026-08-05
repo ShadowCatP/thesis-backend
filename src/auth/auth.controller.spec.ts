@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { authConfig } from './auth.config';
+import { mockAuthConfig } from './test/auth.config.mock';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -17,6 +19,10 @@ describe('AuthController', () => {
         {
           provide: AuthService,
           useValue: mockAuthService,
+        },
+        {
+          provide: authConfig.KEY,
+          useValue: mockAuthConfig,
         },
       ],
     }).compile();
