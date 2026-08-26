@@ -6,9 +6,10 @@ import { UsersService } from './users/users.service';
 import { UsersModule } from './users/users.module';
 import { DbModule } from './db/db.module';
 import { ChatModule } from './chat/chat.module';
+import { StreamsModule } from './streams/streams.module';
 
 @Module({
-  imports: [AuthModule, UsersModule, DbModule, ChatModule],
+  imports: [AuthModule, UsersModule, DbModule, ChatModule, StreamsModule],
   controllers: [AppController],
   providers: [AppService, UsersService],
 })
