@@ -52,7 +52,7 @@ jobs:
           echo "JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}" >> .env
           echo "JWT_REFRESH_EXPIRATION=${{ vars.JWT_REFRESH_EXPIRATION }}" >> .env
           echo "FRONTEND_URL=${{ vars.FRONTEND_URL }}" >> .env
-          echo "NODE_ENV=staging" >> .env
+          echo "NODE_ENV=${{ vars.NODE_ENV }}" >> .env
 
       - name: Build image
         run: docker compose build
