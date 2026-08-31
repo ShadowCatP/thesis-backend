@@ -25,7 +25,7 @@ export const authConfig = registerAs('auth', () => {
 
   const accessCookieOptions: CookieOptions = {
     httpOnly: true,
-    secure: true,
+    secure: isProd,
     sameSite: isProd ? 'lax' : 'none',
     path: '/',
     maxAge: ms(accessTokenExpiration as ms.StringValue),
@@ -33,7 +33,7 @@ export const authConfig = registerAs('auth', () => {
 
   const refreshCookieOptions: CookieOptions = {
     httpOnly: true,
-    secure: true,
+    secure: isProd,
     sameSite: isProd ? 'lax' : 'none',
     path: '/auth',
     maxAge: ms(refreshTokenExpiration as ms.StringValue),
