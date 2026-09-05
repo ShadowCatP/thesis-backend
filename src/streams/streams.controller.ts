@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -33,5 +34,15 @@ export class StreamsController {
   @Post('key/rotate')
   rotateKey(@CurrentUser() user: AccessTokenUser) {
     return this.streamsService.rotateKey(user.id);
+  }
+
+  @Get()
+  getPublic() {
+    return this.streamsService.getPublic();
+  }
+
+  @Get(':id')
+  getPublicById(@Param('id') id: string) {
+    return this.streamsService.getPublicById(id);
   }
 }

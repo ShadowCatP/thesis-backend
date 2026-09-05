@@ -1,6 +1,7 @@
 import {
   ForbiddenException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { DbService } from '../db/db.service';
@@ -24,9 +25,26 @@ export class StreamsService {
       where: { streamKey: dto.token },
     });
 
-    if (!stream) {
+    if (!stream || stream.streamKey !== dto.token) {
       throw new UnauthorizedException('Invalid stream key');
     }
+  }
+
+  async getPublic() {
+    return this.db.stream.findMany({
+      select: { id: true, title: true, isLive: true },
+    });
+  }
+
+  async getPublicById(id: string) {
+    const stream = await this.db.stream.findUnique({
+      where: { id },
+      select: { id: true, title: true, isLive: true },
+    });
+    if (!stream) {
+      throw new NotFoundException('Stream not found');
+    }
+    return stream;
   }
 
   async getOrCreateForUser(userId: string) {
