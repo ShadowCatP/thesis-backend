@@ -1,49 +1,37 @@
-import { ConfigService, registerAs } from '@nestjs/config';
-import type { CookieOptions } from 'express';
+import { registerAs } from '@nestjs/config';
 import ms from 'ms';
 
 export const ACCESS_COOKIE_NAME = 'accessToken';
 export const REFRESH_COOKIE_NAME = 'refreshToken';
 
 export const authConfig = registerAs('auth', () => {
-  const configService = new ConfigService();
-  const accessTokenExpiration = configService.getOrThrow<string>(
-    'JWT_ACCESS_EXPIRATION',
-  );
-  const refreshTokenExpiration = configService.getOrThrow<string>(
-    'JWT_REFRESH_EXPIRATION',
-  );
+  const accessTokenExpiration = process.env.JWT_ACCESS_EXPIRATION || '15m';
+  const refreshTokenExpiration = process.env.JWT_REFRESH_EXPIRATION || '7d';
 
-  const jwt = {
-    accessSecret: configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
-    accessExpiration: accessTokenExpiration as ms.StringValue,
-    refreshSecret: configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
-    refreshExpiration: refreshTokenExpiration as ms.StringValue,
-  };
-
-  const isProd = configService.get<string>('NODE_ENV', 'dev') === 'prod';
-
-  const accessCookieOptions: CookieOptions = {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: ms(accessTokenExpiration as ms.StringValue),
-  };
-
-  const refreshCookieOptions: CookieOptions = {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: 'lax',
-    path: '/auth',
-    maxAge: ms(refreshTokenExpiration as ms.StringValue),
-  };
+  const isProd = process.env.NODE_ENV === 'prod';
 
   return {
-    jwt,
+    jwt: {
+      accessSecret: process.env.JWT_ACCESS_SECRET!,
+      accessExpiration: accessTokenExpiration as ms.StringValue,
+      refreshSecret: process.env.JWT_REFRESH_SECRET!,
+      refreshExpiration: refreshTokenExpiration as ms.StringValue,
+    },
     accessTokenExpiration,
     refreshTokenExpiration,
-    accessCookieOptions,
-    refreshCookieOptions,
+    accessCookieOptions: {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: 'lax' as const,
+      path: '/',
+      maxAge: ms(accessTokenExpiration as ms.StringValue),
+    },
+    refreshCookieOptions: {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: 'lax' as const,
+      path: '/',
+      maxAge: ms(refreshTokenExpiration as ms.StringValue),
+    },
   };
 });

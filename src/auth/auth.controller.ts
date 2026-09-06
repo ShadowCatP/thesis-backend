@@ -93,6 +93,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.authService.logout(user.id);
+    res.clearCookie(ACCESS_COOKIE_NAME, this.authCfg.accessCookieOptions);
     res.clearCookie(REFRESH_COOKIE_NAME, this.authCfg.refreshCookieOptions);
   }
 }
