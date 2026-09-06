@@ -5,5 +5,8 @@ export class ValidateStreamKeyDto {
   action!: string;
 
   @IsString()
+  path!: string;
+
+  @IsString()
   token!: string;
 }
