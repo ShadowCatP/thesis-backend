@@ -7,6 +7,7 @@ import {
 import { DbService } from '../db/db.service';
 import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { randomBytes } from 'crypto';
+import { UpdateStreamDto } from './dtos/update-stream.dto';
 
 @Injectable()
 export class StreamsService {
@@ -70,6 +71,16 @@ export class StreamsService {
       where: { id: path },
       data: { isLive },
     });
+  }
+
+  async updateStream(userId: string, streamId: string, dto: UpdateStreamDto) {
+    const stream = await this.db.stream.findUnique({ where: { id: streamId } });
+
+    if (!stream || stream.userId !== userId) {
+      throw new NotFoundException('Stream not found');
+    }
+
+    return this.db.stream.update({ where: { id: streamId }, data: dto });
   }
 
   private generateStreamKey(): string {
