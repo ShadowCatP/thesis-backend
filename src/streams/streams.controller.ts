@@ -13,6 +13,8 @@ import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AccessTokenUser } from '../auth/types/current-user.type';
+import { HookStreamUpdateDto } from './dtos/update-stream.dto';
+import { StreamHookGuard } from './guards/stream-hook.guard';
 
 @Controller('streams')
 export class StreamsController {
@@ -34,6 +36,20 @@ export class StreamsController {
   @Post('key/rotate')
   rotateKey(@CurrentUser() user: AccessTokenUser) {
     return this.streamsService.rotateKey(user.id);
+  }
+
+  @UseGuards(StreamHookGuard)
+  @Post('hooks/online')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  setOnline(@Body() dto: HookStreamUpdateDto) {
+    return this.streamsService.setLive(dto.path, true);
+  }
+
+  @UseGuards(StreamHookGuard)
+  @Post('hooks/offline')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  setOffline(@Body() dto: HookStreamUpdateDto) {
+    return this.streamsService.setLive(dto.path, false);
   }
 
   @Get()

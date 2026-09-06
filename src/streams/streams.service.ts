@@ -62,6 +62,16 @@ export class StreamsService {
     });
   }
 
+  async setLive(path: string, isLive: boolean) {
+    const stream = await this.db.stream.findUnique({ where: { id: path } });
+    if (!stream) return;
+
+    await this.db.stream.update({
+      where: { id: path },
+      data: { isLive },
+    });
+  }
+
   private generateStreamKey(): string {
     return randomBytes(24).toString('hex');
   }
