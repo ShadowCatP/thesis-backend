@@ -17,12 +17,8 @@ export class StreamsService {
       throw new ForbiddenException();
     }
 
-    if (!dto.token) {
-      throw new UnauthorizedException('Missing stream key');
-    }
-
     const stream = await this.db.stream.findUnique({
-      where: { streamKey: dto.token },
+      where: { id: dto.path },
     });
 
     if (!stream || stream.streamKey !== dto.token) {
