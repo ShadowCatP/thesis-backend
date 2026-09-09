@@ -16,6 +16,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AccessTokenUser } from '../auth/types/current-user.type';
 import { HookStreamUpdateDto, UpdateStreamDto } from './dtos/update-stream.dto';
 import { StreamHookGuard } from './guards/stream-hook.guard';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 
 @Controller('streams')
 export class StreamsController {
@@ -53,14 +54,19 @@ export class StreamsController {
     return this.streamsService.setLive(dto.path, false);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
   getPublic() {
     return this.streamsService.getPublic();
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get(':id')
-  getPublicById(@Param('id') id: string) {
-    return this.streamsService.getPublicById(id);
+  getPublicById(
+    @Param('id') id: string,
+    @CurrentUser() user: AccessTokenUser | null,
+  ) {
+    return this.streamsService.getPublicById(id, user?.id);
   }
 
   @UseGuards(JwtAuthGuard)

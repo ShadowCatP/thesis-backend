@@ -33,15 +33,18 @@ export class StreamsService {
     });
   }
 
-  async getPublicById(id: string) {
+  async getPublicById(id: string, viewerId?: string) {
     const stream = await this.db.stream.findUnique({
       where: { id },
-      select: { id: true, title: true, isLive: true },
+      select: { id: true, title: true, isLive: true, userId: true },
     });
     if (!stream) {
       throw new NotFoundException('Stream not found');
     }
-    return stream;
+
+    const { userId, ...publicFields } = stream;
+
+    return { ...publicFields, isOwner: userId === viewerId };
   }
 
   async getOrCreateForUser(userId: string) {
