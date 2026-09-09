@@ -1,6 +1,13 @@
-import { IsString } from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class HookStreamUpdateDto {
   @IsString()
   path!: string;
+}
+
+export class UpdateStreamDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  title?: string;
 }
