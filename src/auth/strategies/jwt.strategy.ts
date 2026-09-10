@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtPayload } from '../types/jwt-payload.type';
 import { getCookie } from '../../common/utils/cookies';
 import { ACCESS_COOKIE_NAME } from '../auth.config';
+import { AccessTokenUser } from '../types/current-user.type';
 
 const getAccessCookie = getCookie(ACCESS_COOKIE_NAME);
 
@@ -20,10 +21,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: JwtPayload) {
+  validate(payload: JwtPayload): AccessTokenUser {
     return {
       id: payload.sub,
       email: payload.email,
+      username: payload.username,
     };
   }
 }

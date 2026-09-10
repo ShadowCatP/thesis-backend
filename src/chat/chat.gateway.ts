@@ -18,7 +18,7 @@ import { SendMessageDto } from './dtos/send-message.dto';
 
 interface ChatUser {
   id: string;
-  email: string;
+  username: string;
 }
 
 interface AuthedSocket extends Socket {
@@ -58,7 +58,7 @@ export class ChatGateway implements OnGatewayConnection {
         secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
       });
 
-      client.data.user = { id: payload.sub, email: payload.email };
+      client.data.user = { id: payload.sub, username: payload.username };
     } catch {
       this.logger.error(`Socket ${client.id} connected without a valid reason`);
     }
@@ -82,7 +82,7 @@ export class ChatGateway implements OnGatewayConnection {
 
     this.server.to(dto.streamId).emit('message', {
       userId: user.id,
-      email: user.email,
+      username: user.username,
       content: dto.content,
       sentAt: new Date().toISOString(),
     });

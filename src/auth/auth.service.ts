@@ -23,16 +23,22 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const existing = await this.usersService.findByEmail(dto.email);
-    if (existing) throw new ConflictException('Email already exists');
+    const existingEmail = await this.usersService.findByEmail(dto.email);
+    if (existingEmail) throw new ConflictException('Email already exists');
+
+    const existingUsername = await this.usersService.findByUsername(
+      dto.username,
+    );
+    if (existingUsername) throw new ConflictException('Username already taken');
 
     const hashed = await bcrypt.hash(dto.password, 10);
     const user = await this.usersService.create({
       email: dto.email,
+      username: dto.username,
       password: hashed,
     });
 
-    return this.signToken(user.id, user.email);
+    return this.signToken(user.id, user.email, user.username);
   }
 
   async login(dto: LoginDto) {
@@ -42,7 +48,7 @@ export class AuthService {
     const matches = await bcrypt.compare(dto.password, user.password);
     if (!matches) throw new UnauthorizedException('Invalid login or password');
 
-    return this.signToken(user.id, user.email);
+    return this.signToken(user.id, user.email, user.username);
   }
 
   async refreshToken(userId: string, refreshToken: string) {
@@ -54,7 +60,7 @@ export class AuthService {
     const matches = await bcrypt.compare(refreshToken, user.refreshTokenHash);
     if (!matches) throw new ForbiddenException();
 
-    return this.signToken(user.id, user.email);
+    return this.signToken(user.id, user.email, user.username);
   }
 
   async logout(userId: string) {
@@ -62,8 +68,8 @@ export class AuthService {
     return { success: true };
   }
 
-  private async signToken(id: string, email: string) {
-    const payload: JwtPayload = { sub: id, email };
+  private async signToken(id: string, email: string, username: string) {
+    const payload: JwtPayload = { sub: id, email, username };
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {
