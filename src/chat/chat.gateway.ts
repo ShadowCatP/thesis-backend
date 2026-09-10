@@ -9,8 +9,8 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { Server, Socket } from 'socket.io';
 import { parseCookie } from 'cookie';
+import { Server, Socket } from 'socket.io';
 import { ACCESS_COOKIE_NAME } from '../auth/auth.config';
 import { JwtPayload } from '../auth/types/jwt-payload.type';
 import { JoinRoomDto } from './dtos/join-room.dto';
@@ -70,6 +70,14 @@ export class ChatGateway implements OnGatewayConnection {
     @MessageBody() dto: JoinRoomDto,
   ) {
     await client.join(dto.streamId);
+  }
+
+  @SubscribeMessage('leaveRoom')
+  async handleLeaveRoom(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() dto: JoinRoomDto,
+  ) {
+    await client.leave(dto.streamId);
   }
 
   @SubscribeMessage('sendMessage')
