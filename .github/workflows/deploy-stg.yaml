@@ -35,6 +35,9 @@ jobs:
       - name: Run tests
         run: pnpm test
 
+      - name: Ensure shared network exists
+        run: docker network inspect app_net >/dev/null 2>&1 || docker network create app_net
+
   deploy:
     needs: test
     runs-on: [self-hosted, Linux, ARM64]
