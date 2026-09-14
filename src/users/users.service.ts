@@ -12,6 +12,12 @@ export class UsersService {
     });
   }
 
+  findByUsername(username: string) {
+    return this.db.user.findUnique({
+      where: { username },
+    });
+  }
+
   findById(id: string) {
     return this.db.user.findUnique({
       where: { id },

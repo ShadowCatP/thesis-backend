@@ -1,25 +1,98 @@
+import { Logger, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import {
+  ConnectedSocket,
+  MessageBody,
   OnGatewayConnection,
-  OnGatewayDisconnect,
+  SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
+import { parseCookie } from 'cookie';
 import { Server, Socket } from 'socket.io';
+import { ACCESS_COOKIE_NAME } from '../auth/auth.config';
+import { JwtPayload } from '../auth/types/jwt-payload.type';
+import { JoinRoomDto } from './dtos/join-room.dto';
+import { SendMessageDto } from './dtos/send-message.dto';
+
+interface ChatUser {
+  id: string;
+  username: string;
+}
+
+interface AuthedSocket extends Socket {
+  data: {
+    user?: ChatUser;
+  };
+}
 
 @WebSocketGateway({
   namespace: '/chat',
   cors: {
-    origin: '*', // TODO update to only authorized client
+    origin: process.env.FRONTEND_URL,
+    credentials: true,
   },
 })
-export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class ChatGateway implements OnGatewayConnection {
   @WebSocketServer()
   server!: Server;
 
-  handleConnection(client: Socket) {
-    console.log('Connected: ', client.id);
+  private readonly logger = new Logger(ChatGateway.name);
+
+  constructor(
+    private jwtService: JwtService,
+    private configService: ConfigService,
+  ) {}
+
+  handleConnection(client: AuthedSocket) {
+    try {
+      const cookieHeader = client.handshake.headers.cookie;
+      if (!cookieHeader) return;
+
+      const cookies = parseCookie(cookieHeader);
+      const token = cookies[ACCESS_COOKIE_NAME];
+      if (!token) return;
+
+      const payload = this.jwtService.verify<JwtPayload>(token, {
+        secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
+      });
+
+      client.data.user = { id: payload.sub, username: payload.username };
+    } catch {
+      this.logger.error(`Socket ${client.id} connected without a valid reason`);
+    }
   }
-  handleDisconnect(client: Socket) {
-    console.log('Disconnected: ', client.id);
+
+  @SubscribeMessage('joinRoom')
+  async handleJoinRoom(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() dto: JoinRoomDto,
+  ) {
+    await client.join(dto.streamId);
+  }
+
+  @SubscribeMessage('leaveRoom')
+  async handleLeaveRoom(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() dto: JoinRoomDto,
+  ) {
+    await client.leave(dto.streamId);
+  }
+
+  @SubscribeMessage('sendMessage')
+  handleMessage(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() dto: SendMessageDto,
+  ) {
+    const user = client.data.user;
+    if (!user) throw new UnauthorizedException('Must be logged in to chat');
+
+    this.server.to(dto.streamId).emit('message', {
+      userId: user.id,
+      username: user.username,
+      content: dto.content,
+      sentAt: new Date().toISOString(),
+    });
   }
 }

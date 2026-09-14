@@ -6,6 +6,7 @@ import { Strategy } from 'passport-jwt';
 import { JwtPayload } from '../types/jwt-payload.type';
 import { REFRESH_COOKIE_NAME } from '../auth.config';
 import { getCookie } from '../../common/utils/cookies';
+import { RefreshTokenUser } from '../types/current-user.type';
 
 const getRefreshCookie = getCookie(REFRESH_COOKIE_NAME);
 
@@ -22,13 +23,14 @@ export class JwtRefreshStrategy extends PassportStrategy(
     });
   }
 
-  validate(req: Request, payload: JwtPayload) {
+  validate(req: Request, payload: JwtPayload): RefreshTokenUser {
     const refreshToken = getRefreshCookie(req);
     if (!refreshToken) throw new UnauthorizedException();
 
     return {
       id: payload.sub,
       email: payload.email,
+      username: payload.username,
       refreshToken,
     };
   }

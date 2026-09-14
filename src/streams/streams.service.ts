@@ -29,22 +29,37 @@ export class StreamsService {
 
   async getPublic() {
     return this.db.stream.findMany({
-      select: { id: true, title: true, isLive: true },
+      select: {
+        id: true,
+        title: true,
+        isLive: true,
+        user: { select: { username: true } },
+      },
     });
   }
 
   async getPublicById(id: string, viewerId?: string) {
     const stream = await this.db.stream.findUnique({
       where: { id },
-      select: { id: true, title: true, isLive: true, userId: true },
+      select: {
+        id: true,
+        title: true,
+        isLive: true,
+        userId: true,
+        user: { select: { username: true } },
+      },
     });
     if (!stream) {
       throw new NotFoundException('Stream not found');
     }
 
-    const { userId, ...publicFields } = stream;
+    const { userId, user, ...publicFields } = stream;
 
-    return { ...publicFields, isOwner: userId === viewerId };
+    return {
+      ...publicFields,
+      username: user.username,
+      isOwner: userId === viewerId,
+    };
   }
 
   async getOrCreateForUser(userId: string) {
