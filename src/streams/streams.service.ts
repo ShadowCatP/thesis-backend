@@ -53,11 +53,10 @@ export class StreamsService {
       throw new NotFoundException('Stream not found');
     }
 
-    const { userId, user, ...publicFields } = stream;
+    const { userId, ...publicFields } = stream;
 
     return {
       ...publicFields,
-      username: user.username,
       isOwner: userId === viewerId,
     };
   }
