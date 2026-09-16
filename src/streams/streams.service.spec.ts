@@ -222,7 +222,7 @@ describe('StreamsService', () => {
       const result = await service.getOrCreateForUser(mockStream.userId);
 
       expect(result).toEqual(mockStream);
-      expect(dbService.stream.create.mock.calls).toHaveLength(0);
+      expect(dbService.stream.create).not.toHaveBeenCalled();
     });
 
     it('should create and return a new stream if it does not existing for the user', async () => {
@@ -235,11 +235,13 @@ describe('StreamsService', () => {
       const result = await service.getOrCreateForUser(userId);
 
       expect(result).toEqual(mockStream);
-      expect(dbService.stream.create.mock.calls).toHaveLength(1);
-
-      const createArgs = dbService.stream.create.mock.calls[0]?.[0];
-      expect(createArgs?.data.userId).toBe(userId);
-      expect(createArgs?.data.streamKey).toMatch(/^[a-f0-9]{48}$/);
+      expect(dbService.stream.create).toHaveBeenCalledWith({
+        data: {
+          userId,
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          streamKey: expect.stringMatching(/^[a-f0-9]{48}$/),
+        },
+      });
     });
   });
 
@@ -253,14 +255,17 @@ describe('StreamsService', () => {
 
       const result = await service.rotateKey('user-123');
 
-      expect(dbService.stream.upsert.mock.calls).toHaveLength(1);
-
-      const upsertArgs = dbService.stream.upsert.mock.calls[0]?.[0];
-      expect(upsertArgs?.where).toEqual({ userId: 'user-123' });
-      expect(upsertArgs?.update.streamKey).toMatch(/^[a-f0-9]{48}$/);
-      expect(upsertArgs?.create).toEqual({
-        userId: 'user-123',
-        streamKey: upsertArgs?.update.streamKey,
+      expect(dbService.stream.upsert).toHaveBeenCalledWith({
+        where: { userId: 'user-123' },
+        update: {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          streamKey: expect.stringMatching(/^[a-f0-9]{48}$/),
+        },
+        create: {
+          userId: 'user-123',
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          streamKey: expect.stringMatching(/^[a-f0-9]{48}$/),
+        },
       });
       expect(result).toEqual(mockStream);
     });
@@ -272,7 +277,7 @@ describe('StreamsService', () => {
 
       await service.setLive('stream-1', true);
 
-      expect(dbService.stream.update.mock.calls).toHaveLength(0);
+      expect(dbService.stream.update).not.toHaveBeenCalled();
     });
 
     it('should update isLive status if stream exists', async () => {
@@ -280,8 +285,7 @@ describe('StreamsService', () => {
 
       await service.setLive('stream-1', true);
 
-      expect(dbService.stream.update.mock.calls).toHaveLength(1);
-      expect(dbService.stream.update.mock.calls[0]?.[0]).toEqual({
+      expect(dbService.stream.update).toHaveBeenCalledWith({
         where: { id: 'stream-1' },
         data: { isLive: true },
       });
@@ -295,7 +299,7 @@ describe('StreamsService', () => {
       await expect(
         service.updateStream('user-123', 'stream-1', { title: 'New Title' }),
       ).rejects.toThrow(NotFoundException);
-      expect(dbService.stream.update.mock.calls).toHaveLength(0);
+      expect(dbService.stream.update).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException if user is not the stream owner', async () => {
@@ -306,7 +310,7 @@ describe('StreamsService', () => {
       await expect(
         service.updateStream('wrong-user', 'stream-1', { title: 'New Title' }),
       ).rejects.toThrow(NotFoundException);
-      expect(dbService.stream.update.mock.calls).toHaveLength(0);
+      expect(dbService.stream.update).not.toHaveBeenCalled();
     });
 
     it('should update and return stream if user is owner', async () => {
@@ -318,7 +322,7 @@ describe('StreamsService', () => {
 
       const result = await service.updateStream('user-123', 'stream-1', dto);
 
-      expect(dbService.stream.update.mock.calls[0]?.[0]).toEqual({
+      expect(dbService.stream.update).toHaveBeenCalledWith({
         where: { id: 'stream-1' },
         data: dto,
       });

@@ -2,24 +2,40 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { StreamsController } from './streams.controller';
 import { StreamsService } from './streams.service';
 import { StreamHookGuard } from './guards/stream-hook.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
+import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
+import { AccessTokenUser } from '../auth/types/current-user.type';
+import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
+import { HookStreamUpdateDto, UpdateStreamDto } from './dtos/update-stream.dto';
 
 describe('StreamsController', () => {
   let controller: StreamsController;
+  let streamsService: DeepMockProxy<StreamsService>;
+
+  const mockUser: AccessTokenUser = {
+    id: 'user-123',
+    username: 'testuser',
+    email: 'test.user@gmail.com',
+  };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
+    streamsService = mockDeep<StreamsService>();
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StreamsController],
       providers: [
         {
           provide: StreamsService,
-          useValue: {
-            validatePublishStream: jest.fn(),
-            getOrCreateForUser: jest.fn(),
-            rotateKey: jest.fn(),
-          },
+          useValue: streamsService,
         },
       ],
     })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(OptionalJwtAuthGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(StreamHookGuard)
       .useValue({ canActivate: () => true })
       .compile();
@@ -29,5 +45,171 @@ describe('StreamsController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('validateKey', () => {
+    it('should call validatePublishStream on StreamsService', async () => {
+      const dto: ValidateStreamKeyDto = {
+        action: 'publish',
+        path: 'stream-1',
+        token: 'secret-key',
+      };
+      streamsService.validatePublishStream.mockResolvedValue(undefined);
+
+      const result = await controller.validateKey(dto);
+
+      expect(streamsService.validatePublishStream).toHaveBeenCalledWith(dto);
+      expect(result).toBeUndefined();
+    });
+  });
+
+  describe('getMyStream', () => {
+    it('should call getOrCreateForUser with authenticated user id', async () => {
+      const mockStream = {
+        id: 'stream-1',
+        userId: mockUser.id,
+        streamKey: 'key',
+        title: 'Title',
+        isLive: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      streamsService.getOrCreateForUser.mockResolvedValue(mockStream);
+
+      const result = await controller.getMyStream(mockUser);
+
+      expect(streamsService.getOrCreateForUser).toHaveBeenCalledWith(
+        mockUser.id,
+      );
+      expect(result).toEqual(mockStream);
+    });
+  });
+
+  describe('rotateKey', () => {
+    it('should call rotateKey with authenticated user id', async () => {
+      const mockStream = {
+        id: 'stream-1',
+        userId: mockUser.id,
+        streamKey: 'new-key',
+        title: 'Title',
+        isLive: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      streamsService.rotateKey.mockResolvedValue(mockStream);
+
+      const result = await controller.rotateKey(mockUser);
+
+      expect(streamsService.rotateKey).toHaveBeenCalledWith(mockUser.id);
+      expect(result).toEqual(mockStream);
+    });
+  });
+
+  describe('setOnline', () => {
+    it('should call setLive with path and true', async () => {
+      const dto: HookStreamUpdateDto = { path: 'stream-1' };
+      streamsService.setLive.mockResolvedValue(undefined);
+
+      const result = await controller.setOnline(dto);
+
+      expect(streamsService.setLive).toHaveBeenCalledWith('stream-1', true);
+      expect(result).toBeUndefined();
+    });
+  });
+
+  describe('setOffline', () => {
+    it('should call setLive with path and false', async () => {
+      const dto: HookStreamUpdateDto = { path: 'stream-1' };
+      streamsService.setLive.mockResolvedValue(undefined);
+
+      const result = await controller.setOffline(dto);
+
+      expect(streamsService.setLive).toHaveBeenCalledWith('stream-1', false);
+      expect(result).toBeUndefined();
+    });
+  });
+
+  describe('getPublic', () => {
+    it('should return all public streams', async () => {
+      const mockStreams = [
+        {
+          id: '1',
+          title: 'Stream 1',
+          isLive: true,
+          user: { username: 'user1' },
+        },
+      ];
+      streamsService.getPublic.mockResolvedValue(mockStreams);
+
+      const result = await controller.getPublic();
+
+      expect(streamsService.getPublic).toHaveBeenCalled();
+      expect(result).toEqual(mockStreams);
+    });
+  });
+
+  describe('getPublicById', () => {
+    it('should call getPublicById with id and user.id when user is present', async () => {
+      const mockResponse = {
+        id: 'stream-1',
+        title: 'Title',
+        isLive: true,
+        user: { username: 'user1' },
+        isOwner: true,
+      };
+      streamsService.getPublicById.mockResolvedValue(mockResponse);
+
+      const result = await controller.getPublicById('stream-1', mockUser);
+
+      expect(streamsService.getPublicById).toHaveBeenCalledWith(
+        'stream-1',
+        mockUser.id,
+      );
+      expect(result).toEqual(mockResponse);
+    });
+
+    it('should call getPublicById with id and undefined when user is null', async () => {
+      const mockResponse = {
+        id: 'stream-1',
+        title: 'Title',
+        isLive: true,
+        user: { username: 'user1' },
+        isOwner: false,
+      };
+      streamsService.getPublicById.mockResolvedValue(mockResponse);
+
+      const result = await controller.getPublicById('stream-1', null);
+
+      expect(streamsService.getPublicById).toHaveBeenCalledWith(
+        'stream-1',
+        undefined,
+      );
+      expect(result).toEqual(mockResponse);
+    });
+  });
+
+  describe('updateStream', () => {
+    it('should call updateStream with user id, stream id, and dto', async () => {
+      const dto: UpdateStreamDto = { title: 'Updated Title' };
+      const mockStream = {
+        id: 'stream-1',
+        userId: mockUser.id,
+        streamKey: 'key',
+        title: 'Updated Title',
+        isLive: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      streamsService.updateStream.mockResolvedValue(mockStream);
+
+      const result = await controller.updateStream('stream-1', dto, mockUser);
+
+      expect(streamsService.updateStream).toHaveBeenCalledWith(
+        mockUser.id,
+        'stream-1',
+        dto,
+      );
+      expect(result).toEqual(mockStream);
+    });
   });
 });
