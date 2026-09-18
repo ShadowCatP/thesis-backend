@@ -7,9 +7,17 @@ import { UsersModule } from './users/users.module';
 import { DbModule } from './db/db.module';
 import { ChatModule } from './chat/chat.module';
 import { StreamsModule } from './streams/streams.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
-  imports: [AuthModule, UsersModule, DbModule, ChatModule, StreamsModule],
+  imports: [
+    AuthModule,
+    UsersModule,
+    DbModule,
+    ChatModule,
+    StreamsModule,
+    ScheduleModule.forRoot(),
+  ],
   controllers: [AppController],
   providers: [AppService, UsersService],
 })
