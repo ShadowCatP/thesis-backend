@@ -1,6 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { DbService } from '../db/db.service';
 import { Prisma } from '@prisma/client';
+import { UpdateUserDto } from './dtos/update-user.dto';
 
 @Injectable()
 export class UsersService {
@@ -18,6 +23,16 @@ export class UsersService {
     });
   }
 
+  async getPublicProfile(id: string) {
+    const user = await this.db.user.findUnique({
+      where: { id },
+      select: { id: true, email: true, username: true },
+    });
+
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
   findById(id: string) {
     return this.db.user.findUnique({
       where: { id },
@@ -32,6 +47,23 @@ export class UsersService {
     return this.db.user.update({
       where: { id: userId },
       data: { refreshTokenHash },
+    });
+  }
+
+  async updateUser(userId: string, dto: UpdateUserDto) {
+    if (dto.username) {
+      const existing = await this.db.user.findUnique({
+        where: { username: dto.username },
+      });
+      if (existing && existing.id !== userId) {
+        throw new ConflictException('Username is already taken');
+      }
+    }
+
+    return this.db.user.update({
+      where: { id: userId },
+      data: dto,
+      select: { id: true, email: true, username: true },
     });
   }
 }
