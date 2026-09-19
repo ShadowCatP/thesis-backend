@@ -10,8 +10,4 @@ export class UpdateUserDto {
     message: 'Username can only contain letters, numbers and underscores',
   })
   username?: string;
-
-  @IsOptional()
-  @IsString()
-  avatarUrl?: string;
 }

@@ -6,10 +6,14 @@ import {
 import { DbService } from '../db/db.service';
 import { Prisma } from '@prisma/client';
 import { UpdateUserDto } from './dtos/update-user.dto';
+import { StorageService } from '../storage/storage.service';
 
 @Injectable()
 export class UsersService {
-  constructor(private db: DbService) {}
+  constructor(
+    private db: DbService,
+    private storageService: StorageService,
+  ) {}
 
   findByEmail(email: string) {
     return this.db.user.findUnique({
@@ -50,7 +54,11 @@ export class UsersService {
     });
   }
 
-  async updateUser(userId: string, dto: UpdateUserDto) {
+  async updateUser(
+    userId: string,
+    dto: UpdateUserDto,
+    avatar?: Express.Multer.File,
+  ) {
     if (dto.username) {
       const existing = await this.db.user.findUnique({
         where: { username: dto.username },
@@ -60,10 +68,17 @@ export class UsersService {
       }
     }
 
+    const data: Prisma.UserUpdateInput = { ...dto };
+
+    if (avatar) {
+      const key = await this.storageService.uploadAvatar(userId, avatar);
+      data.avatarUrl = this.storageService.getPublicUrl(key);
+    }
+
     return this.db.user.update({
       where: { id: userId },
-      data: dto,
-      select: { id: true, email: true, username: true },
+      data,
+      select: { id: true, email: true, username: true, avatarUrl: true },
     });
   }
 }

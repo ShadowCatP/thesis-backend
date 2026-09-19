@@ -1,17 +1,15 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { UsersController } from './users.controller';
-import { UsersService } from './users.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AccessTokenUser } from '../auth/types/current-user.type';
 import { UpdateUserDto } from './dtos/update-user.dto';
-import { ConflictException, NotFoundException } from '@nestjs/common';
-import { StorageService } from '../storage/storage.service';
+import { UsersController } from './users.controller';
+import { UsersService } from './users.service';
 
 describe('UsersController', () => {
   let controller: UsersController;
   let usersService: DeepMockProxy<UsersService>;
-  let storageService: DeepMockProxy<StorageService>;
 
   const mockUser: AccessTokenUser = {
     id: 'user-123',
@@ -22,13 +20,9 @@ describe('UsersController', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     usersService = mockDeep<UsersService>();
-    storageService = mockDeep<StorageService>();
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        { provide: UsersService, useValue: usersService },
-        { provide: StorageService, useValue: storageService },
-      ],
+      providers: [{ provide: UsersService, useValue: usersService }],
       controllers: [UsersController],
     })
       .overrideGuard(JwtAuthGuard)
@@ -73,6 +67,7 @@ describe('UsersController', () => {
         id: mockUser.id,
         email: 'test@example.com',
         username: 'newusername',
+        avatarUrl: null,
       };
       usersService.updateUser.mockResolvedValue(updatedProfile);
 
