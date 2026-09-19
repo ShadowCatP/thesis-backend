@@ -48,6 +48,7 @@ describe('UsersController', () => {
         id: mockUser.id,
         email: 'test@example.com',
         username: mockUser.username,
+        avatarUrl: null,
       };
       usersService.getPublicProfile.mockResolvedValue(mockProfile);
 
