@@ -9,9 +9,11 @@ import { ChatModule } from './chat/chat.module';
 import { StreamsModule } from './streams/streams.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { StorageModule } from './storage/storage.module';
+import { ConfigModule } from '@nestjs/config';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
     AuthModule,
     UsersModule,
     DbModule,

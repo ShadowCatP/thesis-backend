@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import { StorageService } from './storage.service';
 
 describe('StorageService', () => {
@@ -6,7 +7,23 @@ describe('StorageService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [StorageService],
+      providers: [
+        StorageService,
+        {
+          provide: ConfigService,
+          useValue: {
+            getOrThrow: jest.fn((key: string) => {
+              const values = {
+                MINIO_ENDPOINT: 'http://localhost:9000',
+                MINIO_ROOT_USER: 'test-user',
+                MINIO_ROOT_PASSWORD: 'test-password',
+              };
+
+              return values[key as keyof typeof values];
+            }),
+          },
+        },
+      ],
     }).compile();
 
     service = module.get<StorageService>(StorageService);
