@@ -48,18 +48,8 @@ jobs:
 
       - name: Write .env
         run: |
-          echo "DATABASE_URL=${{ secrets.DATABASE_URL }}" >> .env
-          echo "JWT_ACCESS_SECRET=${{ secrets.JWT_ACCESS_SECRET }}" >> .env
-          echo "JWT_ACCESS_EXPIRATION=${{ vars.JWT_ACCESS_EXPIRATION }}" >> .env
-          echo "JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}" >> .env
-          echo "JWT_REFRESH_EXPIRATION=${{ vars.JWT_REFRESH_EXPIRATION }}" >> .env
-          echo "STREAM_HOOK_SECRET=${{ secrets.STREAM_HOOK_SECRET }}" >> .env
-          echo "FRONTEND_URL=${{ vars.FRONTEND_URL }}" >> .env
-          echo "NODE_ENV=${{ vars.NODE_ENV }}" >> .env
-          echo "MINIO_ENDPOINT=${{ vars.MINIO_ENDPOINT }} >> .env"
-          echo "MINIO_ROOT_USER=${{ secrets.MINIO_ROOT_USER }} >> .env"
-          echo "MINIO_ROOT_PASSWORD=${{ secrets.MINIO_ROOT_PASSWORD }} >> .env"
-          echo "MINIO_PUBLIC_URL=${{ vars.MINIO_PUBLIC_URL }} >> .env"
+          echo '${{ toJson(vars) }}' | jq -r 'to_entries | .[] | "\(.key)=\(.value)"' > .env
+          echo '${{ toJson(secrets) }}' | jq -r 'to_entries | .[] | "\(.key)=\(.value)"' >> .env
 
       - name: Build image
         run: docker compose build
