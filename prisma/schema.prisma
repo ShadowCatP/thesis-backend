@@ -15,6 +15,7 @@ model User {
   id               String   @id @default(cuid(2))
   email            String   @unique
   username         String   @unique
+  avatarUrl        String?
   password         String
   refreshTokenHash String?
   createdAt        DateTime @default(now())
