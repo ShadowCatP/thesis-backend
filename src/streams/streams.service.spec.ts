@@ -8,36 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
-import { Stream } from '@prisma/client';
-
-type MockStream = Stream & {
-  user?: { username: string };
-};
-
-export function createMockStream(overrides?: Partial<MockStream>): MockStream;
-export function createMockStream(
-  overrides: Partial<MockStream>[],
-): MockStream[];
-export function createMockStream(
-  overrides: Partial<MockStream> | Partial<MockStream>[] = {},
-): MockStream | MockStream[] {
-  if (Array.isArray(overrides)) {
-    return overrides.map((streamOverrides) =>
-      createMockStream(streamOverrides),
-    );
-  }
-
-  return {
-    id: 'stream-1',
-    streamKey: 'valid-key',
-    title: 'Test Stream',
-    isLive: false,
-    userId: 'user-123',
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    ...overrides,
-  };
-}
+import { createMockStream } from '../common/utils/test-mocks';
 
 describe('StreamsService', () => {
   let service: StreamsService;

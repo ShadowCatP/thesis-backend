@@ -3,30 +3,7 @@ import { FollowsService } from './follows.service';
 import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
 import { DbService } from '../db/db.service';
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { Follow, User } from '@prisma/client';
-
-export function createMockUser(overrides?: Partial<User>): User {
-  return {
-    id: 'user-1',
-    email: 'user1@example.com',
-    username: 'user1',
-    avatarUrl: null,
-    password: 'hashed-password',
-    refreshTokenHash: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    ...overrides,
-  };
-}
-
-export function createMockFollow(overrides?: Partial<Follow>): Follow {
-  return {
-    followerId: 'user-1',
-    followingId: 'user-2',
-    createdAt: new Date(),
-    ...overrides,
-  };
-}
+import { createMockFollow, createMockUser } from '../common/utils/test-mocks';
 
 describe('FollowsService', () => {
   let service: FollowsService;

@@ -5,19 +5,18 @@ import { StreamHookGuard } from './guards/stream-hook.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
-import { AccessTokenUser } from '../auth/types/current-user.type';
 import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { HookStreamUpdateDto, UpdateStreamDto } from './dtos/update-stream.dto';
+import {
+  createMockAccessTokenUser,
+  createMockStream,
+} from '../common/utils/test-mocks';
 
 describe('StreamsController', () => {
   let controller: StreamsController;
   let streamsService: DeepMockProxy<StreamsService>;
 
-  const mockUser: AccessTokenUser = {
-    id: 'user-123',
-    username: 'testuser',
-    email: 'test.user@gmail.com',
-  };
+  const mockUser = createMockAccessTokenUser();
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -65,15 +64,7 @@ describe('StreamsController', () => {
 
   describe('getMyStream', () => {
     it('should call getOrCreateForUser with authenticated user id', async () => {
-      const mockStream = {
-        id: 'stream-1',
-        userId: mockUser.id,
-        streamKey: 'key',
-        title: 'Title',
-        isLive: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+      const mockStream = createMockStream({ userId: mockUser.id });
       streamsService.getOrCreateForUser.mockResolvedValue(mockStream);
 
       const result = await controller.getMyStream(mockUser);
@@ -87,15 +78,10 @@ describe('StreamsController', () => {
 
   describe('rotateKey', () => {
     it('should call rotateKey with authenticated user id', async () => {
-      const mockStream = {
-        id: 'stream-1',
+      const mockStream = createMockStream({
         userId: mockUser.id,
         streamKey: 'new-key',
-        title: 'Title',
-        isLive: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+      });
       streamsService.rotateKey.mockResolvedValue(mockStream);
 
       const result = await controller.rotateKey(mockUser);
@@ -191,15 +177,10 @@ describe('StreamsController', () => {
   describe('updateStream', () => {
     it('should call updateStream with user id, stream id, and dto', async () => {
       const dto: UpdateStreamDto = { title: 'Updated Title' };
-      const mockStream = {
-        id: 'stream-1',
+      const mockStream = createMockStream({
         userId: mockUser.id,
-        streamKey: 'key',
         title: 'Updated Title',
-        isLive: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+      });
       streamsService.updateStream.mockResolvedValue(mockStream);
 
       const result = await controller.updateStream('stream-1', dto, mockUser);

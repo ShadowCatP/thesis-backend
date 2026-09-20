@@ -2,25 +2,19 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { AccessTokenUser } from '../auth/types/current-user.type';
 import { UpdateUserDto } from './dtos/update-user.dto';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { FollowsService } from '../follows/follows.service';
+import {
+  createMockAccessTokenUser,
+  createMockFollow,
+} from '../common/utils/test-mocks';
 
 describe('UsersController', () => {
   let controller: UsersController;
   let usersService: DeepMockProxy<UsersService>;
   let followsService: DeepMockProxy<FollowsService>;
-
-  const createMockCurrentUser = (
-    overrides?: Partial<AccessTokenUser>,
-  ): AccessTokenUser => ({
-    id: 'user-123',
-    username: 'testuser',
-    email: 'test@example.com',
-    ...overrides,
-  });
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -47,7 +41,7 @@ describe('UsersController', () => {
 
   describe('me', () => {
     it('should return user profile', async () => {
-      const mockUser = createMockCurrentUser();
+      const mockUser = createMockAccessTokenUser();
       const mockProfile = {
         id: mockUser.id,
         email: 'test@example.com',
@@ -62,7 +56,7 @@ describe('UsersController', () => {
     });
 
     it('should throw NotFoundException when user profile is not found', async () => {
-      const mockUser = createMockCurrentUser();
+      const mockUser = createMockAccessTokenUser();
       usersService.getPublicProfile.mockRejectedValue(
         new NotFoundException('User not found'),
       );
@@ -73,7 +67,7 @@ describe('UsersController', () => {
 
   describe('updateMe', () => {
     it('should update user profile', async () => {
-      const mockUser = createMockCurrentUser();
+      const mockUser = createMockAccessTokenUser();
       const dto: UpdateUserDto = { username: 'newusername' };
       const updatedProfile = {
         id: mockUser.id,
@@ -89,7 +83,7 @@ describe('UsersController', () => {
     });
 
     it('should throw NotFoundException when profile does not exist', async () => {
-      const mockUser = createMockCurrentUser();
+      const mockUser = createMockAccessTokenUser();
       const dto: UpdateUserDto = { username: 'newusername' };
       usersService.updateUser.mockRejectedValue(
         new NotFoundException('User does not exist'),
@@ -101,7 +95,7 @@ describe('UsersController', () => {
     });
 
     it('should throw ConflictException when username is already taken', async () => {
-      const mockUser = createMockCurrentUser();
+      const mockUser = createMockAccessTokenUser();
       const dto: UpdateUserDto = { username: 'taken_username' };
       usersService.updateUser.mockRejectedValue(
         new ConflictException('Username is already taken'),
@@ -115,12 +109,8 @@ describe('UsersController', () => {
 
   describe('followUser', () => {
     it('should follow existing user', async () => {
-      const mockUser = createMockCurrentUser({ id: 'user-1' });
-      const mockFollow = {
-        createdAt: new Date(),
-        followerId: 'user-1',
-        followingId: 'user-2',
-      };
+      const mockUser = createMockAccessTokenUser({ id: 'user-1' });
+      const mockFollow = createMockFollow();
       followsService.follow.mockResolvedValue(mockFollow);
 
       const result = await controller.followUser(mockUser, 'user-2');
@@ -133,7 +123,7 @@ describe('UsersController', () => {
 
   describe('unfollowUser', () => {
     it('should unfollow existing user', async () => {
-      const mockUser = createMockCurrentUser({ id: 'user-1' });
+      const mockUser = createMockAccessTokenUser({ id: 'user-1' });
       const mockUnfollow = { count: 1 };
       followsService.unfollow.mockResolvedValue(mockUnfollow);
 
@@ -147,7 +137,7 @@ describe('UsersController', () => {
 
   describe('getFollowingUsers', () => {
     it('should return following users', async () => {
-      const mockUser = createMockCurrentUser({ id: 'user-1' });
+      const mockUser = createMockAccessTokenUser({ id: 'user-1' });
       const mockFollowingUsers = [
         {
           id: 'stream-1',
