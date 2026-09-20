@@ -56,6 +56,10 @@ jobs:
           echo "STREAM_HOOK_SECRET=${{ secrets.STREAM_HOOK_SECRET }}" >> .env
           echo "FRONTEND_URL=${{ vars.FRONTEND_URL }}" >> .env
           echo "NODE_ENV=${{ vars.NODE_ENV }}" >> .env
+          echo "MINIO_ENDPOINT=${{ vars.MINIO_ENDPOINT }} >> .env"
+          echo "MINIO_ROOT_USER=${{ secrets.MINIO_ROOT_USER }} >> .env"
+          echo "MINIO_ROOT_PASSWORD=${{ secrets.MINIO_ROOT_PASSWORD }} >> .env"
+          echo "MINIO_PUBLIC_URL=${{ vars.MINIO_PUBLIC_URL }} >> .env"
 
       - name: Build image
         run: docker compose build
