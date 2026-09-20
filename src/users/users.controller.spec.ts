@@ -6,23 +6,32 @@ import { AccessTokenUser } from '../auth/types/current-user.type';
 import { UpdateUserDto } from './dtos/update-user.dto';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
+import { FollowsService } from '../follows/follows.service';
 
 describe('UsersController', () => {
   let controller: UsersController;
   let usersService: DeepMockProxy<UsersService>;
+  let followsService: DeepMockProxy<FollowsService>;
 
-  const mockUser: AccessTokenUser = {
+  const createMockCurrentUser = (
+    overrides?: Partial<AccessTokenUser>,
+  ): AccessTokenUser => ({
     id: 'user-123',
     username: 'testuser',
     email: 'test@example.com',
-  };
+    ...overrides,
+  });
 
   beforeEach(async () => {
     jest.clearAllMocks();
     usersService = mockDeep<UsersService>();
+    followsService = mockDeep<FollowsService>();
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [{ provide: UsersService, useValue: usersService }],
+      providers: [
+        { provide: UsersService, useValue: usersService },
+        { provide: FollowsService, useValue: followsService },
+      ],
       controllers: [UsersController],
     })
       .overrideGuard(JwtAuthGuard)
@@ -38,6 +47,7 @@ describe('UsersController', () => {
 
   describe('me', () => {
     it('should return user profile', async () => {
+      const mockUser = createMockCurrentUser();
       const mockProfile = {
         id: mockUser.id,
         email: 'test@example.com',
@@ -52,6 +62,7 @@ describe('UsersController', () => {
     });
 
     it('should throw NotFoundException when user profile is not found', async () => {
+      const mockUser = createMockCurrentUser();
       usersService.getPublicProfile.mockRejectedValue(
         new NotFoundException('User not found'),
       );
@@ -62,6 +73,7 @@ describe('UsersController', () => {
 
   describe('updateMe', () => {
     it('should update user profile', async () => {
+      const mockUser = createMockCurrentUser();
       const dto: UpdateUserDto = { username: 'newusername' };
       const updatedProfile = {
         id: mockUser.id,
@@ -77,6 +89,7 @@ describe('UsersController', () => {
     });
 
     it('should throw NotFoundException when profile does not exist', async () => {
+      const mockUser = createMockCurrentUser();
       const dto: UpdateUserDto = { username: 'newusername' };
       usersService.updateUser.mockRejectedValue(
         new NotFoundException('User does not exist'),
@@ -88,6 +101,7 @@ describe('UsersController', () => {
     });
 
     it('should throw ConflictException when username is already taken', async () => {
+      const mockUser = createMockCurrentUser();
       const dto: UpdateUserDto = { username: 'taken_username' };
       usersService.updateUser.mockRejectedValue(
         new ConflictException('Username is already taken'),
@@ -96,6 +110,58 @@ describe('UsersController', () => {
       await expect(controller.updateMe(mockUser, dto)).rejects.toThrow(
         ConflictException,
       );
+    });
+  });
+
+  describe('followUser', () => {
+    it('should follow existing user', async () => {
+      const mockUser = createMockCurrentUser({ id: 'user-1' });
+      const mockFollow = {
+        createdAt: new Date(),
+        followerId: 'user-1',
+        followingId: 'user-2',
+      };
+      followsService.follow.mockResolvedValue(mockFollow);
+
+      const result = await controller.followUser(mockUser, 'user-2');
+
+      expect(followsService.follow).toHaveBeenCalledTimes(1);
+      expect(followsService.follow).toHaveBeenCalledWith('user-1', 'user-2');
+      expect(result).toEqual(mockFollow);
+    });
+  });
+
+  describe('unfollowUser', () => {
+    it('should unfollow existing user', async () => {
+      const mockUser = createMockCurrentUser({ id: 'user-1' });
+      const mockUnfollow = { count: 1 };
+      followsService.unfollow.mockResolvedValue(mockUnfollow);
+
+      const result = await controller.unfollowUser(mockUser, 'user-2');
+
+      expect(followsService.unfollow).toHaveBeenCalledTimes(1);
+      expect(followsService.unfollow).toHaveBeenCalledWith('user-1', 'user-2');
+      expect(result).toEqual(mockUnfollow);
+    });
+  });
+
+  describe('getFollowingUsers', () => {
+    it('should return following users', async () => {
+      const mockUser = createMockCurrentUser({ id: 'user-1' });
+      const mockFollowingUsers = [
+        {
+          id: 'stream-1',
+          title: 'Test stream',
+          isLive: true,
+          username: 'user-2',
+        },
+      ];
+      followsService.getFollowedStreams.mockResolvedValue(mockFollowingUsers);
+
+      const result = await controller.getFollowingUsers(mockUser);
+
+      expect(followsService.getFollowedStreams).toHaveBeenCalledWith('user-1');
+      expect(result).toEqual(mockFollowingUsers);
     });
   });
 });
