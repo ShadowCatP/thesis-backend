@@ -51,7 +51,7 @@ export class FollowsService {
         following: {
           select: {
             username: true,
-            stream: { select: { id: true, title: true, isLive: true } },
+            stream: { select: { id: true, isLive: true } },
           },
         },
       },

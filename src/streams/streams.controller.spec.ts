@@ -142,6 +142,9 @@ describe('StreamsController', () => {
         isLive: true,
         user: { username: 'user1' },
         isOwner: true,
+        ownerId: 'user-123',
+        isFollowing: false,
+        followerCount: 5,
       };
       streamsService.getPublicById.mockResolvedValue(mockResponse);
 
@@ -161,6 +164,9 @@ describe('StreamsController', () => {
         isLive: true,
         user: { username: 'user1' },
         isOwner: false,
+        ownerId: 'user-123',
+        isFollowing: true,
+        followerCount: 5,
       };
       streamsService.getPublicById.mockResolvedValue(mockResponse);
 
