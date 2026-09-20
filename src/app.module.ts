@@ -10,6 +10,7 @@ import { StreamsModule } from './streams/streams.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { StorageModule } from './storage/storage.module';
 import { ConfigModule } from '@nestjs/config';
+import { FollowsModule } from './follows/follows.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { ConfigModule } from '@nestjs/config';
     StreamsModule,
     ScheduleModule.forRoot(),
     StorageModule,
+    FollowsModule,
   ],
   controllers: [AppController],
   providers: [AppService, UsersService],
