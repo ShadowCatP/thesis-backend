@@ -6,20 +6,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { User } from '@prisma/client';
 import { UpdateUserDto } from './dtos/update-user.dto';
 import { StorageService } from '../storage/storage.service';
-
-export function createMockUser(overrides?: Partial<User>): User {
-  return {
-    id: 'user-123',
-    email: 'test@example.com',
-    username: 'testuser',
-    avatarUrl: null,
-    password: 'hashed-password',
-    refreshTokenHash: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    ...overrides,
-  };
-}
+import { createMockUser } from '../common/utils/test-mocks';
 
 describe('UsersService', () => {
   let service: UsersService;

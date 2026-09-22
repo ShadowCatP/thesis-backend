@@ -8,44 +8,18 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
-import { Stream } from '@prisma/client';
-
-type MockStream = Stream & {
-  user?: { username: string };
-};
-
-export function createMockStream(overrides?: Partial<MockStream>): MockStream;
-export function createMockStream(
-  overrides: Partial<MockStream>[],
-): MockStream[];
-export function createMockStream(
-  overrides: Partial<MockStream> | Partial<MockStream>[] = {},
-): MockStream | MockStream[] {
-  if (Array.isArray(overrides)) {
-    return overrides.map((streamOverrides) =>
-      createMockStream(streamOverrides),
-    );
-  }
-
-  return {
-    id: 'stream-1',
-    streamKey: 'valid-key',
-    title: 'Test Stream',
-    isLive: false,
-    userId: 'user-123',
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    ...overrides,
-  };
-}
+import { createMockStream } from '../common/utils/test-mocks';
+import { FollowsService } from '../follows/follows.service';
 
 describe('StreamsService', () => {
   let service: StreamsService;
   let dbService: DeepMockProxy<DbService>;
+  let followsService: DeepMockProxy<FollowsService>;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     dbService = mockDeep<DbService>();
+    followsService = mockDeep<FollowsService>();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -53,6 +27,10 @@ describe('StreamsService', () => {
         {
           provide: DbService,
           useValue: dbService,
+        },
+        {
+          provide: FollowsService,
+          useValue: followsService,
         },
       ],
     }).compile();
@@ -171,6 +149,8 @@ describe('StreamsService', () => {
         userId: mockStream.userId,
         user: mockStream.user,
       } as never);
+      followsService.isFollowing.mockResolvedValue(false);
+      followsService.followerCount.mockResolvedValue(5);
 
       const result = await service.getPublicById(
         mockStream.id,
@@ -182,7 +162,10 @@ describe('StreamsService', () => {
         title: mockStream.title,
         isLive: mockStream.isLive,
         user: mockStream.user,
+        ownerId: mockStream.userId,
         isOwner: true,
+        isFollowing: false,
+        followerCount: 5,
       });
     });
 
@@ -201,6 +184,8 @@ describe('StreamsService', () => {
         userId: mockStream.userId,
         user: mockStream.user,
       } as never);
+      followsService.isFollowing.mockResolvedValue(true);
+      followsService.followerCount.mockResolvedValue(5);
 
       const result = await service.getPublicById(mockStream.id, 'user-321');
 
@@ -209,7 +194,10 @@ describe('StreamsService', () => {
         title: mockStream.title,
         isLive: mockStream.isLive,
         user: mockStream.user,
+        ownerId: mockStream.userId,
         isOwner: false,
+        isFollowing: true,
+        followerCount: 5,
       });
     });
   });

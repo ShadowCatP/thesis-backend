@@ -8,10 +8,14 @@ import { DbService } from '../db/db.service';
 import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { randomBytes } from 'crypto';
 import { UpdateStreamDto } from './dtos/update-stream.dto';
+import { FollowsService } from '../follows/follows.service';
 
 @Injectable()
 export class StreamsService {
-  constructor(private db: DbService) {}
+  constructor(
+    private db: DbService,
+    private followsService: FollowsService,
+  ) {}
 
   async validatePublishStream(dto: ValidateStreamKeyDto) {
     if (dto.action !== 'publish') {
@@ -54,10 +58,17 @@ export class StreamsService {
     }
 
     const { userId, ...publicFields } = stream;
+    const [isFollowing, followerCount] = await Promise.all([
+      this.followsService.isFollowing(viewerId, userId),
+      this.followsService.followerCount(userId),
+    ]);
 
     return {
       ...publicFields,
+      ownerId: userId,
       isOwner: userId === viewerId,
+      isFollowing,
+      followerCount,
     };
   }
 

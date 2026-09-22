@@ -3,10 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DbService } from '../db/db.service';
 import { Prisma } from '@prisma/client';
-import { UpdateUserDto } from './dtos/update-user.dto';
+import { DbService } from '../db/db.service';
 import { StorageService } from '../storage/storage.service';
+import { UpdateUserDto } from './dtos/update-user.dto';
 
 @Injectable()
 export class UsersService {
@@ -30,7 +30,7 @@ export class UsersService {
   async getPublicProfile(id: string) {
     const user = await this.db.user.findUnique({
       where: { id },
-      select: { id: true, email: true, username: true, avatarUrl: true },
+      select: { id: true, username: true, avatarUrl: true },
     });
 
     if (!user) throw new NotFoundException('User not found');
