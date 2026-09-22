@@ -121,19 +121,25 @@ describe('FollowsService', () => {
       const mockRows = [
         {
           following: {
+            id: 'user-1',
             username: 'streamer1',
+            avatarUrl: 'https://example.com/streamer1.png',
             stream: { id: 'stream-1', title: 'Live Gaming', isLive: true },
           },
         },
         {
           following: {
+            id: 'user-2',
             username: 'streamer2',
+            avatarUrl: null,
             stream: null,
           },
         },
         {
           following: {
+            id: 'user-3',
             username: 'streamer3',
+            avatarUrl: null,
             stream: { id: 'stream-3', title: 'IRL Chat', isLive: false },
           },
         },
@@ -144,19 +150,26 @@ describe('FollowsService', () => {
       const result = await service.getFollowedStreams('user-1');
 
       expect(dbService.follow.findMany).toHaveBeenCalledTimes(1);
-
       expect(result).toEqual([
         {
           id: mockRows[0].following.stream.id,
           title: mockRows[0].following.stream.title,
           isLive: mockRows[0].following.stream.isLive,
-          username: mockRows[0].following.username,
+          user: {
+            id: mockRows[0].following.id,
+            username: mockRows[0].following.username,
+            avatarUrl: mockRows[0].following.avatarUrl,
+          },
         },
         {
           id: mockRows[2].following.stream.id,
           title: mockRows[2].following.stream.title,
           isLive: mockRows[2].following.stream.isLive,
-          username: mockRows[2].following.username,
+          user: {
+            id: mockRows[2].following.id,
+            username: mockRows[2].following.username,
+            avatarUrl: mockRows[2].following.avatarUrl,
+          },
         },
       ]);
     });

@@ -141,9 +141,12 @@ describe('UsersController', () => {
       const mockFollowingUsers = [
         {
           id: 'stream-1',
-          title: 'Test stream',
           isLive: true,
-          username: 'user-2',
+          user: {
+            id: 'user-2',
+            username: 'user-2',
+            avatarUrl: null,
+          },
         },
       ];
       followsService.getFollowedStreams.mockResolvedValue(mockFollowingUsers);

@@ -50,7 +50,9 @@ export class FollowsService {
       select: {
         following: {
           select: {
+            id: true,
             username: true,
+            avatarUrl: true,
             stream: { select: { id: true, isLive: true } },
           },
         },
@@ -59,6 +61,13 @@ export class FollowsService {
 
     return rows
       .filter((r) => r.following.stream !== null)
-      .map((r) => ({ ...r.following.stream, username: r.following.username }));
+      .map((r) => ({
+        ...r.following.stream,
+        user: {
+          id: r.following.id,
+          username: r.following.username,
+          avatarUrl: r.following.avatarUrl,
+        },
+      }));
   }
 }
