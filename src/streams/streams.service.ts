@@ -9,12 +9,14 @@ import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { randomBytes } from 'crypto';
 import { UpdateStreamDto } from './dtos/update-stream.dto';
 import { FollowsService } from '../follows/follows.service';
+import { ViewerService } from './viewer.service';
 
 @Injectable()
 export class StreamsService {
   constructor(
     private db: DbService,
     private followsService: FollowsService,
+    private viewerService: ViewerService,
   ) {}
 
   async validatePublishStream(dto: ValidateStreamKeyDto) {
@@ -32,7 +34,7 @@ export class StreamsService {
   }
 
   async getPublic() {
-    return this.db.stream.findMany({
+    const streams = await this.db.stream.findMany({
       select: {
         id: true,
         title: true,
@@ -40,6 +42,8 @@ export class StreamsService {
         user: { select: { username: true } },
       },
     });
+    const counts = this.viewerService.getViewerCounts(streams.map((s) => s.id));
+    return streams.map((s) => ({ ...s, viewerCount: counts[s.id] ?? 0 }));
   }
 
   async getPublicById(id: string, viewerId?: string) {
@@ -69,6 +73,7 @@ export class StreamsService {
       isOwner: userId === viewerId,
       isFollowing,
       followerCount,
+      viewerCount: this.viewerService.getViewerCount(id),
     };
   }
 

@@ -10,16 +10,19 @@ import {
 import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
 import { createMockStream } from '../common/utils/test-mocks';
 import { FollowsService } from '../follows/follows.service';
+import { ViewerService } from './viewer.service';
 
 describe('StreamsService', () => {
   let service: StreamsService;
   let dbService: DeepMockProxy<DbService>;
   let followsService: DeepMockProxy<FollowsService>;
+  let viewerService: DeepMockProxy<ViewerService>;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     dbService = mockDeep<DbService>();
     followsService = mockDeep<FollowsService>();
+    viewerService = mockDeep<ViewerService>();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -31,6 +34,10 @@ describe('StreamsService', () => {
         {
           provide: FollowsService,
           useValue: followsService,
+        },
+        {
+          provide: ViewerService,
+          useValue: viewerService,
         },
       ],
     }).compile();
@@ -118,10 +125,14 @@ describe('StreamsService', () => {
       ]);
 
       dbService.stream.findMany.mockResolvedValue(mockStreams);
+      viewerService.getViewerCounts.mockReturnValue({ '1': 4, '2': 0 });
 
       const result = await service.getPublic();
 
-      expect(result).toEqual(mockStreams);
+      expect(result).toEqual([
+        { ...mockStreams[0], viewerCount: 4 },
+        { ...mockStreams[1], viewerCount: 0 },
+      ]);
     });
   });
 

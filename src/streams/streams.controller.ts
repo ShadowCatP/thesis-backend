@@ -9,18 +9,23 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { StreamsService } from './streams.service';
-import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { AccessTokenUser } from '../auth/types/current-user.type';
-import { HookStreamUpdateDto, UpdateStreamDto } from './dtos/update-stream.dto';
-import { StreamHookGuard } from './guards/stream-hook.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
+import type { AccessTokenUser } from '../auth/types/current-user.type';
+import { HeartbeatDto } from './dtos/heartbeat.dto';
+import { HookStreamUpdateDto, UpdateStreamDto } from './dtos/update-stream.dto';
+import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
+import { StreamHookGuard } from './guards/stream-hook.guard';
+import { StreamsService } from './streams.service';
+import { ViewerService } from './viewer.service';
 
 @Controller('streams')
 export class StreamsController {
-  constructor(private streamsService: StreamsService) {}
+  constructor(
+    private streamsService: StreamsService,
+    private viewerService: ViewerService,
+  ) {}
 
   @Post('validate-key')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -77,5 +82,11 @@ export class StreamsController {
     @CurrentUser() user: AccessTokenUser,
   ) {
     return this.streamsService.updateStream(user.id, id, dto);
+  }
+
+  @Post(':id/heartbeat')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  heartbeat(@Param('id') id: string, @Body() dto: HeartbeatDto) {
+    this.viewerService.heartbeat(id, dto.sessionId);
   }
 }

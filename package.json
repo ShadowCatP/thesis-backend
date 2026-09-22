@@ -94,7 +94,7 @@
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "transformIgnorePatterns": [
-      "node_modules/(?!.*cookie)"
+      "node_modules/(?!.*(?:cookie|@nestjs/schedule))"
     ],
     "collectCoverageFrom": [
       "**/*.(t|j)s"
