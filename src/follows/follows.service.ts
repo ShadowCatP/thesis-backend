@@ -4,10 +4,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DbService } from '../db/db.service';
+import { ViewerService } from '../streams/viewer.service';
 
 @Injectable()
 export class FollowsService {
-  constructor(private db: DbService) {}
+  constructor(
+    private db: DbService,
+    private viewerService: ViewerService,
+  ) {}
 
   async follow(followerId: string, followingId: string) {
     if (followerId === followingId) {
@@ -59,15 +63,21 @@ export class FollowsService {
       },
     });
 
-    return rows
-      .filter((r) => r.following.stream !== null)
-      .map((r) => ({
-        ...r.following.stream,
-        user: {
-          id: r.following.id,
-          username: r.following.username,
-          avatarUrl: r.following.avatarUrl,
+    return rows.flatMap((r) => {
+      const stream = r.following.stream;
+      if (!stream) return [];
+
+      return [
+        {
+          ...stream,
+          viewerCount: this.viewerService.getViewerCount(stream.id),
+          user: {
+            id: r.following.id,
+            username: r.following.username,
+            avatarUrl: r.following.avatarUrl,
+          },
         },
-      }));
+      ];
+    });
   }
 }

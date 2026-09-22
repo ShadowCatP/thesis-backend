@@ -142,6 +142,7 @@ describe('UsersController', () => {
         {
           id: 'stream-1',
           isLive: true,
+          viewerCount: 1,
           user: {
             id: 'user-2',
             username: 'user-2',
