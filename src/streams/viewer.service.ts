@@ -14,8 +14,9 @@ export class ViewerService implements OnModuleDestroy {
     let sessions = this.heartbeats.get(streamId);
     if (!sessions) {
       sessions = new Map();
-      sessions.set(sessionId, Date.now());
+      this.heartbeats.set(streamId, sessions);
     }
+    sessions.set(sessionId, Date.now());
   }
 
   getViewerCount(streamId: string) {

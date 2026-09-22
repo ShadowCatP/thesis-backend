@@ -15,4 +15,19 @@ describe('ViewerService', () => {
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
+
+  it('should count viewers after heartbeat', () => {
+    expect(service.getViewerCount('stream-1')).toBe(0);
+
+    service.heartbeat('stream-1', 'session-1');
+
+    expect(service.getViewerCount('stream-1')).toBe(1);
+  });
+
+  it('should refresh existing viewer heartbeat', () => {
+    service.heartbeat('stream-1', 'session-1');
+    service.heartbeat('stream-1', 'session-1');
+
+    expect(service.getViewerCount('stream-1')).toBe(1);
+  });
 });
