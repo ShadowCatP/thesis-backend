@@ -27,6 +27,12 @@ export class StreamsController {
     private viewerService: ViewerService,
   ) {}
 
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get()
+  getPublic() {
+    return this.streamsService.getPublic();
+  }
+
   @Post('validate-key')
   @HttpCode(HttpStatus.NO_CONTENT)
   validateKey(@Body() dto: ValidateStreamKeyDto) {
@@ -60,9 +66,9 @@ export class StreamsController {
   }
 
   @UseGuards(OptionalJwtAuthGuard)
-  @Get()
-  getPublic() {
-    return this.streamsService.getPublic();
+  @Get('recommended')
+  getRecommended(@CurrentUser() user: AccessTokenUser | null) {
+    return this.streamsService.getRecommended(user?.id ?? undefined);
   }
 
   @UseGuards(OptionalJwtAuthGuard)

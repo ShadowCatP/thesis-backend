@@ -119,4 +119,55 @@ export class StreamsService {
   private generateStreamKey(): string {
     return randomBytes(24).toString('hex');
   }
+
+  async getRecommended(viewerId?: string) {
+    const liveStreams = await this.db.stream.findMany({
+      where: {
+        isLive: true,
+        ...(viewerId ? { userId: { not: viewerId } } : {}),
+      },
+      select: {
+        id: true,
+        title: true,
+        userId: true,
+        user: { select: { username: true } },
+      },
+    });
+
+    if (liveStreams.length === 0) return null;
+
+    const viewerCounts = this.viewerService.getViewerCounts(
+      liveStreams.map((s) => s.id),
+    );
+
+    let candidates = liveStreams;
+
+    if (viewerId) {
+      const followed = await this.db.follow.findMany({
+        where: { followerId: viewerId },
+        select: { followingId: true },
+      });
+      const followedIds = new Set(followed.map((f) => f.followingId));
+      const followedLive = liveStreams.filter((s) => followedIds.has(s.userId));
+
+      if (followedLive.length > 0) {
+        candidates = followedLive;
+      }
+    }
+
+    const topCount = Math.max(
+      ...candidates.map((s) => viewerCounts[s.id] ?? 0),
+    );
+    const topTied = candidates.filter(
+      (s) => (viewerCounts[s.id] ?? 0) === topCount,
+    );
+    const picked = topTied[Math.floor(Math.random() * topTied.length)];
+
+    return {
+      id: picked.id,
+      title: picked.title,
+      username: picked.user.username,
+      viewerCount: viewerCounts[picked.id] ?? 0,
+    };
+  }
 }
