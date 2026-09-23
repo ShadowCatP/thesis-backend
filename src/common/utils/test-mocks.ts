@@ -2,7 +2,7 @@ import type { Follow, Stream, User } from '@prisma/client';
 import type { AccessTokenUser } from '../../auth/types/current-user.type';
 
 type MockStream = Stream & {
-  user?: { username: string };
+  user?: { id: string; username: string; avatarUrl: string | null };
 };
 
 export function createMockAccessTokenUser(

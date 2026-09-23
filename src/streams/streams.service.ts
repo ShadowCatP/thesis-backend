@@ -10,6 +10,12 @@ import { randomBytes } from 'crypto';
 import { UpdateStreamDto } from './dtos/update-stream.dto';
 import { FollowsService } from '../follows/follows.service';
 import { ViewerService } from './viewer.service';
+import type {
+  PublicStreamDetailsDto,
+  PublicStreamDto,
+  RecommendedStreamDto,
+  StreamResponseDto,
+} from './dtos/stream-response.dto';
 
 @Injectable()
 export class StreamsService {
@@ -33,20 +39,23 @@ export class StreamsService {
     }
   }
 
-  async getPublic() {
+  async getPublic(): Promise<PublicStreamDto[]> {
     const streams = await this.db.stream.findMany({
       select: {
         id: true,
         title: true,
         isLive: true,
-        user: { select: { username: true } },
+        user: { select: { id: true, username: true, avatarUrl: true } },
       },
     });
     const counts = this.viewerService.getViewerCounts(streams.map((s) => s.id));
     return streams.map((s) => ({ ...s, viewerCount: counts[s.id] ?? 0 }));
   }
 
-  async getPublicById(id: string, viewerId?: string) {
+  async getPublicById(
+    id: string,
+    viewerId?: string,
+  ): Promise<PublicStreamDetailsDto> {
     const stream = await this.db.stream.findUnique({
       where: { id },
       select: {
@@ -54,7 +63,7 @@ export class StreamsService {
         title: true,
         isLive: true,
         userId: true,
-        user: { select: { username: true } },
+        user: { select: { id: true, username: true, avatarUrl: true } },
       },
     });
     if (!stream) {
@@ -77,7 +86,7 @@ export class StreamsService {
     };
   }
 
-  async getOrCreateForUser(userId: string) {
+  async getOrCreateForUser(userId: string): Promise<StreamResponseDto> {
     const existing = await this.db.stream.findUnique({ where: { userId } });
     if (existing) return existing;
 
@@ -120,7 +129,9 @@ export class StreamsService {
     return randomBytes(24).toString('hex');
   }
 
-  async getRecommended(viewerId?: string) {
+  async getRecommended(
+    viewerId?: string,
+  ): Promise<RecommendedStreamDto | null> {
     const liveStreams = await this.db.stream.findMany({
       where: {
         isLive: true,
@@ -130,7 +141,7 @@ export class StreamsService {
         id: true,
         title: true,
         userId: true,
-        user: { select: { username: true } },
+        user: { select: { id: true, username: true, avatarUrl: true } },
       },
     });
 
@@ -166,8 +177,8 @@ export class StreamsService {
     return {
       id: picked.id,
       title: picked.title,
-      username: picked.user.username,
       viewerCount: viewerCounts[picked.id] ?? 0,
+      user: picked.user,
     };
   }
 }

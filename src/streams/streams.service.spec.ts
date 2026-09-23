@@ -14,7 +14,7 @@ import { ViewerService } from './viewer.service';
 import type { Stream } from '@prisma/client';
 
 type RecommendedStream = Stream & {
-  user: { username: string };
+  user: { id: string; username: string; avatarUrl: string | null };
 };
 
 describe('StreamsService', () => {
@@ -27,7 +27,7 @@ describe('StreamsService', () => {
     overrides: Partial<RecommendedStream> = {},
   ): RecommendedStream => ({
     ...createMockStream(),
-    user: { username: 'streamer1' },
+    user: { id: 'user-1', username: 'streamer1', avatarUrl: null },
     ...overrides,
   });
 
@@ -125,7 +125,7 @@ describe('StreamsService', () => {
           title: 'Stream 1',
           isLive: true,
           userId: 'user-1',
-          user: { username: 'user1' },
+          user: { id: 'user-1', username: 'user1', avatarUrl: null },
         },
         {
           id: '2',
@@ -133,7 +133,7 @@ describe('StreamsService', () => {
           title: 'Stream 2',
           isLive: false,
           userId: 'user-2',
-          user: { username: 'user2' },
+          user: { id: 'user-2', username: 'user2', avatarUrl: null },
         },
       ]);
 
@@ -164,7 +164,7 @@ describe('StreamsService', () => {
         title: 'Title',
         isLive: true,
         userId: 'user-123',
-        user: { username: 'host' },
+        user: { id: 'user-123', username: 'host', avatarUrl: null },
       });
       dbService.stream.findUnique.mockResolvedValue({
         id: mockStream.id,
@@ -199,7 +199,7 @@ describe('StreamsService', () => {
         title: 'Title',
         isLive: true,
         userId: 'user-123',
-        user: { username: 'host' },
+        user: { id: 'user-123', username: 'host', avatarUrl: null },
       });
       dbService.stream.findUnique.mockResolvedValue({
         id: mockStream.id,
@@ -360,7 +360,7 @@ describe('StreamsService', () => {
           id: 'stream-2',
           title: 'Popular Stream',
           userId: 'user-2',
-          user: { username: 'streamer2' },
+          user: { id: 'user-2', username: 'streamer2', avatarUrl: null },
         }),
       ];
       dbService.stream.findMany.mockResolvedValue(streams);
@@ -374,8 +374,12 @@ describe('StreamsService', () => {
       expect(result).toEqual({
         id: 'stream-2',
         title: 'Popular Stream',
-        username: 'streamer2',
         viewerCount: 8,
+        user: {
+          id: 'user-2',
+          username: 'streamer2',
+          avatarUrl: null,
+        },
       });
       expect(viewerService.getViewerCounts).toHaveBeenCalledWith([
         'stream-1',
@@ -388,12 +392,20 @@ describe('StreamsService', () => {
         createRecommendedStream({
           id: 'followed-stream',
           userId: 'followed-user',
-          user: { username: 'followed' },
+          user: {
+            id: 'followed-user',
+            username: 'followed',
+            avatarUrl: null,
+          },
         }),
         createRecommendedStream({
           id: 'unfollowed-stream',
           userId: 'unfollowed-user',
-          user: { username: 'unfollowed' },
+          user: {
+            id: 'unfollowed-user',
+            username: 'unfollowed',
+            avatarUrl: null,
+          },
         }),
       ];
       dbService.stream.findMany.mockResolvedValue(streams);
@@ -410,8 +422,12 @@ describe('StreamsService', () => {
       expect(result).toEqual({
         id: 'followed-stream',
         title: 'Test Stream',
-        username: 'followed',
         viewerCount: 1,
+        user: {
+          id: 'followed-user',
+          username: 'followed',
+          avatarUrl: null,
+        },
       });
       expect(dbService.follow.findMany).toHaveBeenCalledWith({
         where: { followerId: 'viewer-1' },
@@ -428,7 +444,7 @@ describe('StreamsService', () => {
         createRecommendedStream({
           id: 'stream-2',
           userId: 'user-2',
-          user: { username: 'streamer2' },
+          user: { id: 'user-2', username: 'streamer2', avatarUrl: null },
         }),
       ];
       dbService.stream.findMany.mockResolvedValue(streams);
@@ -465,7 +481,7 @@ describe('StreamsService', () => {
         createRecommendedStream({
           id: 'stream-2',
           userId: 'user-2',
-          user: { username: 'streamer2' },
+          user: { id: 'user-2', username: 'streamer2', avatarUrl: null },
         }),
       ];
       dbService.stream.findMany.mockResolvedValue(streams);
