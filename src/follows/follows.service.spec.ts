@@ -4,17 +4,24 @@ import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
 import { DbService } from '../db/db.service';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createMockFollow, createMockUser } from '../common/utils/test-mocks';
+import { ViewerService } from '../streams/viewer.service';
 
 describe('FollowsService', () => {
   let service: FollowsService;
   let dbService: DeepMockProxy<DbService>;
+  let viewerService: DeepMockProxy<ViewerService>;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     dbService = mockDeep<DbService>();
+    viewerService = mockDeep<ViewerService>();
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [FollowsService, { provide: DbService, useValue: dbService }],
+      providers: [
+        FollowsService,
+        { provide: DbService, useValue: dbService },
+        { provide: ViewerService, useValue: viewerService },
+      ],
     }).compile();
 
     service = module.get<FollowsService>(FollowsService);
@@ -146,6 +153,9 @@ describe('FollowsService', () => {
       ] as const;
 
       dbService.follow.findMany.mockResolvedValue(mockRows as never);
+      viewerService.getViewerCount
+        .mockReturnValueOnce(4)
+        .mockReturnValueOnce(0);
 
       const result = await service.getFollowedStreams('user-1');
 
@@ -155,6 +165,7 @@ describe('FollowsService', () => {
           id: mockRows[0].following.stream.id,
           title: mockRows[0].following.stream.title,
           isLive: mockRows[0].following.stream.isLive,
+          viewerCount: 4,
           user: {
             id: mockRows[0].following.id,
             username: mockRows[0].following.username,
@@ -165,6 +176,7 @@ describe('FollowsService', () => {
           id: mockRows[2].following.stream.id,
           title: mockRows[2].following.stream.title,
           isLive: mockRows[2].following.stream.isLive,
+          viewerCount: 0,
           user: {
             id: mockRows[2].following.id,
             username: mockRows[2].following.username,

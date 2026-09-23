@@ -11,16 +11,19 @@ import {
   createMockAccessTokenUser,
   createMockStream,
 } from '../common/utils/test-mocks';
+import { ViewerService } from './viewer.service';
 
 describe('StreamsController', () => {
   let controller: StreamsController;
   let streamsService: DeepMockProxy<StreamsService>;
+  let viewerService: DeepMockProxy<ViewerService>;
 
   const mockUser = createMockAccessTokenUser();
 
   beforeEach(async () => {
     jest.clearAllMocks();
     streamsService = mockDeep<StreamsService>();
+    viewerService = mockDeep<ViewerService>();
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StreamsController],
@@ -28,6 +31,10 @@ describe('StreamsController', () => {
         {
           provide: StreamsService,
           useValue: streamsService,
+        },
+        {
+          provide: ViewerService,
+          useValue: viewerService,
         },
       ],
     })
@@ -123,6 +130,7 @@ describe('StreamsController', () => {
           title: 'Stream 1',
           isLive: true,
           user: { username: 'user1' },
+          viewerCount: 1,
         },
       ];
       streamsService.getPublic.mockResolvedValue(mockStreams);
@@ -145,6 +153,7 @@ describe('StreamsController', () => {
         ownerId: 'user-123',
         isFollowing: false,
         followerCount: 5,
+        viewerCount: 1,
       };
       streamsService.getPublicById.mockResolvedValue(mockResponse);
 
@@ -167,6 +176,7 @@ describe('StreamsController', () => {
         ownerId: 'user-123',
         isFollowing: true,
         followerCount: 5,
+        viewerCount: 1,
       };
       streamsService.getPublicById.mockResolvedValue(mockResponse);
 
