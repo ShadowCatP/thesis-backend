@@ -7,8 +7,10 @@ import {
   Param,
   Patch,
   Post,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
@@ -67,8 +69,14 @@ export class StreamsController {
 
   @UseGuards(OptionalJwtAuthGuard)
   @Get('recommended')
-  getRecommended(@CurrentUser() user: AccessTokenUser | null) {
-    return this.streamsService.getRecommended(user?.id ?? undefined);
+  async getRecommended(
+    @CurrentUser() user: AccessTokenUser | null,
+    @Res() response: Response,
+  ) {
+    const stream = await this.streamsService.getRecommended(
+      user?.id ?? undefined,
+    );
+    return response.json(stream ?? null);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
