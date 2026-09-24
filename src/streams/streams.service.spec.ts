@@ -374,6 +374,7 @@ describe('StreamsService', () => {
       expect(result).toEqual({
         id: 'stream-2',
         title: 'Popular Stream',
+        isLive: false,
         viewerCount: 8,
         user: {
           id: 'user-2',
@@ -422,6 +423,7 @@ describe('StreamsService', () => {
       expect(result).toEqual({
         id: 'followed-stream',
         title: 'Test Stream',
+        isLive: false,
         viewerCount: 1,
         user: {
           id: 'followed-user',
