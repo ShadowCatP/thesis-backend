@@ -2,13 +2,12 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DbService } from '../db/db.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ConfigService } from '@nestjs/config';
 
 interface MediaMtxPathsListResponse {
   items: { name: string; ready: boolean }[];
 }
 
-const MEDIAMTX_API_URL = process.env.MEDIAMTX_API_URL;
-const MEDIAMTX_HLS_URL = process.env.MEDIAMTX_HLS_URL;
 const MIN_HLS_SEGMENTS = 2;
 
 @Injectable()
@@ -19,7 +18,16 @@ export class StreamReconcilerService implements OnModuleInit {
   constructor(
     private db: DbService,
     private eventEmitter: EventEmitter2,
+    private configService: ConfigService,
   ) {}
+
+  private get mediaMtxApiUrl() {
+    return this.configService.getOrThrow<string>('MEDIAMTX_API_URL');
+  }
+
+  private get mediaMtxHlsUrl() {
+    return this.configService.getOrThrow<string>('MEDIAMTX_HLS_URL');
+  }
 
   onModuleInit() {
     void this.reconcile();
@@ -33,7 +41,7 @@ export class StreamReconcilerService implements OnModuleInit {
     try {
       let readyIds: string[];
       try {
-        const res = await fetch(`${MEDIAMTX_API_URL}/v3/paths/list`);
+        const res = await fetch(`${this.mediaMtxApiUrl}/v3/paths/list`);
         if (!res.ok) {
           throw new Error(`Mediamtx api responded with ${res.status}`);
         }
@@ -94,9 +102,9 @@ export class StreamReconcilerService implements OnModuleInit {
   }
 
   private async hasEnoughHlsSegments(streamId: string): Promise<boolean> {
-    if (!MEDIAMTX_HLS_URL) return false;
+    if (!this.mediaMtxHlsUrl) return false;
 
-    const playlistUrl = `${MEDIAMTX_HLS_URL.replace(/\/$/, '')}/${streamId}/index.m3u8`;
+    const playlistUrl = `${this.mediaMtxHlsUrl.replace(/\/$/, '')}/${streamId}/index.m3u8`;
 
     try {
       const masterPlaylist = await this.fetchPlaylist(playlistUrl);
