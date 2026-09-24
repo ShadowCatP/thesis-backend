@@ -11,12 +11,25 @@ import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
 import { createMockStream } from '../common/utils/test-mocks';
 import { FollowsService } from '../follows/follows.service';
 import { ViewerService } from './viewer.service';
+import type { Stream } from '@prisma/client';
+
+type RecommendedStream = Stream & {
+  user: { id: string; username: string; avatarUrl: string | null };
+};
 
 describe('StreamsService', () => {
   let service: StreamsService;
   let dbService: DeepMockProxy<DbService>;
   let followsService: DeepMockProxy<FollowsService>;
   let viewerService: DeepMockProxy<ViewerService>;
+
+  const createRecommendedStream = (
+    overrides: Partial<RecommendedStream> = {},
+  ): RecommendedStream => ({
+    ...createMockStream(),
+    user: { id: 'user-1', username: 'streamer1', avatarUrl: null },
+    ...overrides,
+  });
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -112,7 +125,7 @@ describe('StreamsService', () => {
           title: 'Stream 1',
           isLive: true,
           userId: 'user-1',
-          user: { username: 'user1' },
+          user: { id: 'user-1', username: 'user1', avatarUrl: null },
         },
         {
           id: '2',
@@ -120,7 +133,7 @@ describe('StreamsService', () => {
           title: 'Stream 2',
           isLive: false,
           userId: 'user-2',
-          user: { username: 'user2' },
+          user: { id: 'user-2', username: 'user2', avatarUrl: null },
         },
       ]);
 
@@ -151,7 +164,7 @@ describe('StreamsService', () => {
         title: 'Title',
         isLive: true,
         userId: 'user-123',
-        user: { username: 'host' },
+        user: { id: 'user-123', username: 'host', avatarUrl: null },
       });
       dbService.stream.findUnique.mockResolvedValue({
         id: mockStream.id,
@@ -186,7 +199,7 @@ describe('StreamsService', () => {
         title: 'Title',
         isLive: true,
         userId: 'user-123',
-        user: { username: 'host' },
+        user: { id: 'user-123', username: 'host', avatarUrl: null },
       });
       dbService.stream.findUnique.mockResolvedValue({
         id: mockStream.id,
@@ -326,6 +339,165 @@ describe('StreamsService', () => {
         data: dto,
       });
       expect(result).toEqual(updatedStream);
+    });
+  });
+
+  describe('getRecommended', () => {
+    it('should return null when no streams are live', async () => {
+      dbService.stream.findMany.mockResolvedValue([]);
+
+      const result = await service.getRecommended();
+
+      expect(result).toBeNull();
+      expect(viewerService.getViewerCounts).not.toHaveBeenCalled();
+      expect(dbService.follow.findMany).not.toHaveBeenCalled();
+    });
+
+    it('should return live stream with the highest viewer count for anonymous viewers', async () => {
+      const streams = [
+        createRecommendedStream(),
+        createRecommendedStream({
+          id: 'stream-2',
+          title: 'Popular Stream',
+          userId: 'user-2',
+          user: { id: 'user-2', username: 'streamer2', avatarUrl: null },
+        }),
+      ];
+      dbService.stream.findMany.mockResolvedValue(streams);
+      viewerService.getViewerCounts.mockReturnValue({
+        'stream-1': 3,
+        'stream-2': 8,
+      });
+
+      const result = await service.getRecommended();
+
+      expect(result).toEqual({
+        id: 'stream-2',
+        title: 'Popular Stream',
+        isLive: false,
+        viewerCount: 8,
+        user: {
+          id: 'user-2',
+          username: 'streamer2',
+          avatarUrl: null,
+        },
+      });
+      expect(viewerService.getViewerCounts).toHaveBeenCalledWith([
+        'stream-1',
+        'stream-2',
+      ]);
+    });
+
+    it('should prefer followed live streams over more popular unfollowed streams', async () => {
+      const streams = [
+        createRecommendedStream({
+          id: 'followed-stream',
+          userId: 'followed-user',
+          user: {
+            id: 'followed-user',
+            username: 'followed',
+            avatarUrl: null,
+          },
+        }),
+        createRecommendedStream({
+          id: 'unfollowed-stream',
+          userId: 'unfollowed-user',
+          user: {
+            id: 'unfollowed-user',
+            username: 'unfollowed',
+            avatarUrl: null,
+          },
+        }),
+      ];
+      dbService.stream.findMany.mockResolvedValue(streams);
+      dbService.follow.findMany.mockResolvedValue([
+        { followingId: 'followed-user' },
+      ] as never);
+      viewerService.getViewerCounts.mockReturnValue({
+        'followed-stream': 1,
+        'unfollowed-stream': 20,
+      });
+
+      const result = await service.getRecommended('viewer-1');
+
+      expect(result).toEqual({
+        id: 'followed-stream',
+        title: 'Test Stream',
+        isLive: false,
+        viewerCount: 1,
+        user: {
+          id: 'followed-user',
+          username: 'followed',
+          avatarUrl: null,
+        },
+      });
+      expect(dbService.follow.findMany).toHaveBeenCalledWith({
+        where: { followerId: 'viewer-1' },
+        select: { followingId: true },
+      });
+    });
+
+    it('should fall back to all live streams when viewer follows none of them', async () => {
+      const streams = [
+        createRecommendedStream({
+          id: 'stream-1',
+          userId: 'user-1',
+        }),
+        createRecommendedStream({
+          id: 'stream-2',
+          userId: 'user-2',
+          user: { id: 'user-2', username: 'streamer2', avatarUrl: null },
+        }),
+      ];
+      dbService.stream.findMany.mockResolvedValue(streams);
+      dbService.follow.findMany.mockResolvedValue([]);
+      viewerService.getViewerCounts.mockReturnValue({
+        'stream-1': 2,
+        'stream-2': 6,
+      });
+
+      const result = await service.getRecommended('viewer-1');
+
+      expect(result?.id).toBe('stream-2');
+      expect(result?.viewerCount).toBe(6);
+    });
+
+    it('should exclude viewer own stream before selecting recommendation', async () => {
+      const stream = createRecommendedStream({ userId: 'other-user' });
+      dbService.stream.findMany.mockResolvedValue([stream]);
+      dbService.follow.findMany.mockResolvedValue([]);
+      viewerService.getViewerCounts.mockReturnValue({ 'stream-1': 4 });
+
+      await service.getRecommended('viewer-1');
+
+      expect(dbService.stream.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { isLive: true, userId: { not: 'viewer-1' } },
+        }),
+      );
+    });
+
+    it('should randomly select among streams tied for highest viewer count', async () => {
+      const streams = [
+        createRecommendedStream(),
+        createRecommendedStream({
+          id: 'stream-2',
+          userId: 'user-2',
+          user: { id: 'user-2', username: 'streamer2', avatarUrl: null },
+        }),
+      ];
+      dbService.stream.findMany.mockResolvedValue(streams);
+      viewerService.getViewerCounts.mockReturnValue({
+        'stream-1': 5,
+        'stream-2': 5,
+      });
+      const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0.99);
+
+      const result = await service.getRecommended();
+
+      expect(result?.id).toBe('stream-2');
+      expect(randomSpy).toHaveBeenCalled();
+      randomSpy.mockRestore();
     });
   });
 });

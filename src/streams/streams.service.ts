@@ -10,6 +10,12 @@ import { randomBytes } from 'crypto';
 import { UpdateStreamDto } from './dtos/update-stream.dto';
 import { FollowsService } from '../follows/follows.service';
 import { ViewerService } from './viewer.service';
+import type {
+  PublicStreamDetailsDto,
+  PublicStreamDto,
+  RecommendedStreamDto,
+  StreamResponseDto,
+} from './dtos/stream-response.dto';
 
 @Injectable()
 export class StreamsService {
@@ -33,20 +39,23 @@ export class StreamsService {
     }
   }
 
-  async getPublic() {
+  async getPublic(): Promise<PublicStreamDto[]> {
     const streams = await this.db.stream.findMany({
       select: {
         id: true,
         title: true,
         isLive: true,
-        user: { select: { username: true } },
+        user: { select: { id: true, username: true, avatarUrl: true } },
       },
     });
     const counts = this.viewerService.getViewerCounts(streams.map((s) => s.id));
     return streams.map((s) => ({ ...s, viewerCount: counts[s.id] ?? 0 }));
   }
 
-  async getPublicById(id: string, viewerId?: string) {
+  async getPublicById(
+    id: string,
+    viewerId?: string,
+  ): Promise<PublicStreamDetailsDto> {
     const stream = await this.db.stream.findUnique({
       where: { id },
       select: {
@@ -54,7 +63,7 @@ export class StreamsService {
         title: true,
         isLive: true,
         userId: true,
-        user: { select: { username: true } },
+        user: { select: { id: true, username: true, avatarUrl: true } },
       },
     });
     if (!stream) {
@@ -77,7 +86,7 @@ export class StreamsService {
     };
   }
 
-  async getOrCreateForUser(userId: string) {
+  async getOrCreateForUser(userId: string): Promise<StreamResponseDto> {
     const existing = await this.db.stream.findUnique({ where: { userId } });
     if (existing) return existing;
 
@@ -118,5 +127,60 @@ export class StreamsService {
 
   private generateStreamKey(): string {
     return randomBytes(24).toString('hex');
+  }
+
+  async getRecommended(
+    viewerId?: string,
+  ): Promise<RecommendedStreamDto | null> {
+    const liveStreams = await this.db.stream.findMany({
+      where: {
+        isLive: true,
+        ...(viewerId ? { userId: { not: viewerId } } : {}),
+      },
+      select: {
+        id: true,
+        title: true,
+        userId: true,
+        isLive: true,
+        user: { select: { id: true, username: true, avatarUrl: true } },
+      },
+    });
+
+    if (liveStreams.length === 0) return null;
+
+    const viewerCounts = this.viewerService.getViewerCounts(
+      liveStreams.map((s) => s.id),
+    );
+
+    let candidates = liveStreams;
+
+    if (viewerId) {
+      const followed = await this.db.follow.findMany({
+        where: { followerId: viewerId },
+        select: { followingId: true },
+      });
+      const followedIds = new Set(followed.map((f) => f.followingId));
+      const followedLive = liveStreams.filter((s) => followedIds.has(s.userId));
+
+      if (followedLive.length > 0) {
+        candidates = followedLive;
+      }
+    }
+
+    const topCount = Math.max(
+      ...candidates.map((s) => viewerCounts[s.id] ?? 0),
+    );
+    const topTied = candidates.filter(
+      (s) => (viewerCounts[s.id] ?? 0) === topCount,
+    );
+    const picked = topTied[Math.floor(Math.random() * topTied.length)];
+
+    return {
+      id: picked.id,
+      title: picked.title,
+      isLive: picked.isLive,
+      viewerCount: viewerCounts[picked.id] ?? 0,
+      user: picked.user,
+    };
   }
 }

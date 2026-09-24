@@ -7,8 +7,10 @@ import {
   Param,
   Patch,
   Post,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
@@ -26,6 +28,12 @@ export class StreamsController {
     private streamsService: StreamsService,
     private viewerService: ViewerService,
   ) {}
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get()
+  getPublic() {
+    return this.streamsService.getPublic();
+  }
 
   @Post('validate-key')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -60,9 +68,15 @@ export class StreamsController {
   }
 
   @UseGuards(OptionalJwtAuthGuard)
-  @Get()
-  getPublic() {
-    return this.streamsService.getPublic();
+  @Get('recommended')
+  async getRecommended(
+    @CurrentUser() user: AccessTokenUser | null,
+    @Res() response: Response,
+  ) {
+    const stream = await this.streamsService.getRecommended(
+      user?.id ?? undefined,
+    );
+    return response.json(stream ?? null);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
