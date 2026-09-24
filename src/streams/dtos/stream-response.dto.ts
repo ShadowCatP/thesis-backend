@@ -32,6 +32,7 @@ export interface PublicStreamDetailsDto extends PublicStreamDto {
 export interface RecommendedStreamDto {
   id: string;
   title: string | null;
+  isLive: boolean;
   viewerCount: number;
   user: StreamUserDto;
 }

@@ -141,6 +141,7 @@ export class StreamsService {
         id: true,
         title: true,
         userId: true,
+        isLive: true,
         user: { select: { id: true, username: true, avatarUrl: true } },
       },
     });
@@ -177,6 +178,7 @@ export class StreamsService {
     return {
       id: picked.id,
       title: picked.title,
+      isLive: picked.isLive,
       viewerCount: viewerCounts[picked.id] ?? 0,
       user: picked.user,
     };
