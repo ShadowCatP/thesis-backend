@@ -8,6 +8,12 @@ services:
       - '3000:3000'
     networks:
       - app_net
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -f http://localhost:3000/ || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
 networks:
   app_net:
