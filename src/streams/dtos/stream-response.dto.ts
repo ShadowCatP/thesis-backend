@@ -4,6 +4,12 @@ export interface StreamUserDto {
   avatarUrl: string | null;
 }
 
+export interface StreamCategoryDto {
+  id: string;
+  slug: string;
+  name: string;
+}
+
 export interface StreamResponseDto {
   id: string;
   userId: string;
@@ -18,6 +24,7 @@ export interface PublicStreamDto {
   id: string;
   title: string | null;
   isLive: boolean;
+  category: StreamCategoryDto | null;
   user: StreamUserDto;
   viewerCount: number;
 }
@@ -33,6 +40,7 @@ export interface RecommendedStreamDto {
   id: string;
   title: string | null;
   isLive: boolean;
+  category: StreamCategoryDto | null;
   viewerCount: number;
   user: StreamUserDto;
 }

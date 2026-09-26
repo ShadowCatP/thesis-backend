@@ -3,6 +3,7 @@ import type { AccessTokenUser } from '../../auth/types/current-user.type';
 
 type MockStream = Stream & {
   user?: { id: string; username: string; avatarUrl: string | null };
+  category?: { id: string; slug: string; name: string } | null;
 };
 
 export function createMockAccessTokenUser(

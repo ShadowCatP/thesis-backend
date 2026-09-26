@@ -10,4 +10,8 @@ export class UpdateStreamDto {
   @IsString()
   @MaxLength(100)
   title?: string;
+
+  @IsOptional()
+  @IsString()
+  categoryId?: string;
 }

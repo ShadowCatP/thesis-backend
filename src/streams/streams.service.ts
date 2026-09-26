@@ -45,6 +45,7 @@ export class StreamsService {
         id: true,
         title: true,
         isLive: true,
+        category: { select: { id: true, slug: true, name: true } },
         user: { select: { id: true, username: true, avatarUrl: true } },
       },
     });
@@ -63,6 +64,7 @@ export class StreamsService {
         title: true,
         isLive: true,
         userId: true,
+        category: { select: { id: true, slug: true, name: true } },
         user: { select: { id: true, username: true, avatarUrl: true } },
       },
     });
@@ -122,6 +124,13 @@ export class StreamsService {
       throw new NotFoundException('Stream not found');
     }
 
+    if (dto.categoryId) {
+      const category = await this.db.streamCategory.findUnique({
+        where: { id: dto.categoryId },
+      });
+      if (!category) throw new NotFoundException('Category not found');
+    }
+
     return this.db.stream.update({ where: { id: streamId }, data: dto });
   }
 
@@ -142,6 +151,7 @@ export class StreamsService {
         title: true,
         userId: true,
         isLive: true,
+        category: { select: { id: true, slug: true, name: true } },
         user: { select: { id: true, username: true, avatarUrl: true } },
       },
     });
@@ -179,6 +189,7 @@ export class StreamsService {
       id: picked.id,
       title: picked.title,
       isLive: picked.isLive,
+      category: picked.category,
       viewerCount: viewerCounts[picked.id] ?? 0,
       user: picked.user,
     };

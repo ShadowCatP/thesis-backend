@@ -15,6 +15,7 @@ import type { Stream } from '@prisma/client';
 
 type RecommendedStream = Stream & {
   user: { id: string; username: string; avatarUrl: string | null };
+  category: { id: string; slug: string; name: string } | null;
 };
 
 describe('StreamsService', () => {
@@ -28,6 +29,11 @@ describe('StreamsService', () => {
   ): RecommendedStream => ({
     ...createMockStream(),
     user: { id: 'user-1', username: 'streamer1', avatarUrl: null },
+    category: {
+      id: 'category-1',
+      slug: 'category-1',
+      name: 'Category 1',
+    },
     ...overrides,
   });
 
@@ -126,6 +132,11 @@ describe('StreamsService', () => {
           isLive: true,
           userId: 'user-1',
           user: { id: 'user-1', username: 'user1', avatarUrl: null },
+          category: {
+            id: 'category-1',
+            slug: 'category-1',
+            name: 'Category 1',
+          },
         },
         {
           id: '2',
@@ -134,6 +145,7 @@ describe('StreamsService', () => {
           isLive: false,
           userId: 'user-2',
           user: { id: 'user-2', username: 'user2', avatarUrl: null },
+          category: null,
         },
       ]);
 
@@ -171,6 +183,11 @@ describe('StreamsService', () => {
         title: mockStream.title,
         isLive: mockStream.isLive,
         userId: mockStream.userId,
+        category: {
+          id: 'category-1',
+          slug: 'category-1',
+          name: 'Category 1',
+        },
         user: mockStream.user,
       } as never);
       followsService.isFollowing.mockResolvedValue(false);
@@ -186,6 +203,11 @@ describe('StreamsService', () => {
         title: mockStream.title,
         isLive: mockStream.isLive,
         user: mockStream.user,
+        category: {
+          id: 'category-1',
+          slug: 'category-1',
+          name: 'Category 1',
+        },
         ownerId: mockStream.userId,
         isOwner: true,
         isFollowing: false,
@@ -206,6 +228,7 @@ describe('StreamsService', () => {
         title: mockStream.title,
         isLive: mockStream.isLive,
         userId: mockStream.userId,
+        category: null,
         user: mockStream.user,
       } as never);
       followsService.isFollowing.mockResolvedValue(true);
@@ -218,6 +241,7 @@ describe('StreamsService', () => {
         title: mockStream.title,
         isLive: mockStream.isLive,
         user: mockStream.user,
+        category: null,
         ownerId: mockStream.userId,
         isOwner: false,
         isFollowing: true,
@@ -359,6 +383,7 @@ describe('StreamsService', () => {
         createRecommendedStream({
           id: 'stream-2',
           title: 'Popular Stream',
+          category: null,
           userId: 'user-2',
           user: { id: 'user-2', username: 'streamer2', avatarUrl: null },
         }),
@@ -374,6 +399,7 @@ describe('StreamsService', () => {
       expect(result).toEqual({
         id: 'stream-2',
         title: 'Popular Stream',
+        category: null,
         isLive: false,
         viewerCount: 8,
         user: {
@@ -393,6 +419,7 @@ describe('StreamsService', () => {
         createRecommendedStream({
           id: 'followed-stream',
           userId: 'followed-user',
+          category: null,
           user: {
             id: 'followed-user',
             username: 'followed',
@@ -402,6 +429,7 @@ describe('StreamsService', () => {
         createRecommendedStream({
           id: 'unfollowed-stream',
           userId: 'unfollowed-user',
+          category: null,
           user: {
             id: 'unfollowed-user',
             username: 'unfollowed',
@@ -424,6 +452,7 @@ describe('StreamsService', () => {
         id: 'followed-stream',
         title: 'Test Stream',
         isLive: false,
+        category: null,
         viewerCount: 1,
         user: {
           id: 'followed-user',
@@ -446,6 +475,7 @@ describe('StreamsService', () => {
         createRecommendedStream({
           id: 'stream-2',
           userId: 'user-2',
+          category: null,
           user: { id: 'user-2', username: 'streamer2', avatarUrl: null },
         }),
       ];
@@ -483,6 +513,7 @@ describe('StreamsService', () => {
         createRecommendedStream({
           id: 'stream-2',
           userId: 'user-2',
+          category: null,
           user: { id: 'user-2', username: 'streamer2', avatarUrl: null },
         }),
       ];
