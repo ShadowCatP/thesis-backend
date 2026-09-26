@@ -1,4 +1,4 @@
-import type { Follow, Stream, User } from '@prisma/client';
+import type { Follow, Stream, StreamCategory, User } from '@prisma/client';
 import type { AccessTokenUser } from '../../auth/types/current-user.type';
 
 type MockStream = Stream & {
@@ -61,6 +61,33 @@ export function createMockStream(
     createdAt: new Date(),
     updatedAt: new Date(),
     categoryId: null,
+    ...overrides,
+  };
+}
+
+export function createMockCategory(
+  overrides?: Partial<StreamCategory>,
+): StreamCategory;
+export function createMockCategory(
+  overrides?: Partial<StreamCategory>[],
+): StreamCategory[];
+export function createMockCategory(
+  overrides: Partial<StreamCategory> | Partial<StreamCategory>[] = {},
+): StreamCategory | StreamCategory[] {
+  if (Array.isArray(overrides)) {
+    return overrides.map((categoryOverrides, index) =>
+      createMockCategory({
+        id: `category-${index + 1}`,
+        ...categoryOverrides,
+      }),
+    );
+  }
+
+  return {
+    id: 'category-1',
+    slug: 'category-1',
+    name: 'Category 1',
+    createdAt: new Date(),
     ...overrides,
   };
 }
