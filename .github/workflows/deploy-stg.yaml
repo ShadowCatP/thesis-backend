@@ -57,6 +57,9 @@ jobs:
       - name: Run DB migrations
         run: docker compose run --rm app npx prisma migrate deploy
 
+      - name: Seed db
+        run: docker compose run --rm app npx prisma db seed
+
       - name: Deploy
         run: docker compose up -d --remove-orphans
 
