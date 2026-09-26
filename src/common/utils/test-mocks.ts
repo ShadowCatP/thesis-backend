@@ -60,6 +60,7 @@ export function createMockStream(
     userId: 'user-123',
     createdAt: new Date(),
     updatedAt: new Date(),
+    categoryId: null,
     ...overrides,
   };
 }

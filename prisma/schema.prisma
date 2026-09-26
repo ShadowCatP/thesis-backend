@@ -27,14 +27,29 @@ model User {
 }
 
 model Stream {
-  id        String   @id @default(cuid(2))
-  userId    String   @unique
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  streamKey String   @unique
+  id String @id @default(cuid(2))
+
+  streamKey String  @unique
   title     String?
-  isLive    Boolean  @default(false)
+  isLive    Boolean @default(false)
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  categoryId String?
+  category   StreamCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model StreamCategory {
+  id        String   @id @default(cuid(2))
+  slug      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+
+  streams Stream[]
 }
 
 model Follow {
