@@ -57,6 +57,7 @@ export function createMockStream(
     id: 'stream-1',
     streamKey: 'valid-key',
     title: 'Test Stream',
+    thumbnailUrl: null,
     isLive: false,
     userId: 'user-123',
     createdAt: new Date(),
