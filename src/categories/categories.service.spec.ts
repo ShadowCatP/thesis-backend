@@ -43,5 +43,20 @@ describe('CategoriesService', () => {
         'Category 2',
       ]);
     });
+
+    it('should filter categories by name query', async () => {
+      const mockCategories = createMockCategory([
+        { slug: 'gaming', name: 'Gaming' },
+      ]);
+      dbService.streamCategory.findMany.mockResolvedValue(mockCategories);
+
+      const result = await service.findAll('gam');
+
+      expect(result).toEqual(mockCategories);
+      expect(dbService.streamCategory.findMany).toHaveBeenCalledWith({
+        where: { name: { contains: 'gam', mode: 'insensitive' } },
+        orderBy: { name: 'asc' },
+      });
+    });
   });
 });

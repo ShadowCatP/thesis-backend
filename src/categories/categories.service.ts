@@ -5,7 +5,12 @@ import { DbService } from '../db/db.service';
 export class CategoriesService {
   constructor(private db: DbService) {}
 
-  findAll() {
-    return this.db.streamCategory.findMany({ orderBy: { name: 'asc' } });
+  findAll(query?: string) {
+    return this.db.streamCategory.findMany({
+      where: query
+        ? { name: { contains: query, mode: 'insensitive' } }
+        : undefined,
+      orderBy: { name: 'asc' },
+    });
   }
 }
