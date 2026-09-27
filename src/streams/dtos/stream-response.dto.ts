@@ -23,7 +23,6 @@ export interface StreamResponseDto {
 export interface PublicStreamDto {
   id: string;
   title: string | null;
-  isLive: boolean;
   category: StreamCategoryDto | null;
   user: StreamUserDto;
   viewerCount: number;

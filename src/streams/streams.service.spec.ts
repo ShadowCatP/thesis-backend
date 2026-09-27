@@ -168,7 +168,7 @@ describe('StreamsService', () => {
 
       expect(dbService.stream.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { category: { slug: 'music' } },
+          where: { isLive: true, category: { slug: 'music' } },
         }),
       );
     });

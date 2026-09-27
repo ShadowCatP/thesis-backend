@@ -41,11 +41,13 @@ export class StreamsService {
 
   async getPublic(categorySlug?: string): Promise<PublicStreamDto[]> {
     const streams = await this.db.stream.findMany({
-      where: categorySlug ? { category: { slug: categorySlug } } : undefined,
+      where: {
+        isLive: true,
+        ...(categorySlug ? { category: { slug: categorySlug } } : {}),
+      },
       select: {
         id: true,
         title: true,
-        isLive: true,
         thumbnailUrl: true,
         category: { select: { id: true, slug: true, name: true } },
         user: { select: { id: true, username: true, avatarUrl: true } },
