@@ -11,7 +11,12 @@ import { randomUUID } from 'crypto';
 
 const AVATARS_BUCKET_NAME = 'avatars';
 const CATEGORIES_BUCKET_NAME = 'categories';
-const PUBLIC_BUCKETS = [AVATARS_BUCKET_NAME, CATEGORIES_BUCKET_NAME];
+const THUMBNAILS_BUCKET_NAME = 'thumbnails';
+const PUBLIC_BUCKETS = [
+  AVATARS_BUCKET_NAME,
+  CATEGORIES_BUCKET_NAME,
+  THUMBNAILS_BUCKET_NAME,
+];
 
 @Injectable()
 export class StorageService implements OnModuleInit {
@@ -48,10 +53,6 @@ export class StorageService implements OnModuleInit {
     );
   }
 
-  getAvatarUrl(key: string): string {
-    return this.buildPublicUrl(AVATARS_BUCKET_NAME, key);
-  }
-
   async uploadCategoryImage(
     slug: string,
     body: Buffer,
@@ -62,8 +63,21 @@ export class StorageService implements OnModuleInit {
     return this.uploadObject(CATEGORIES_BUCKET_NAME, key, body, contentType);
   }
 
+  async uploadThumbnailImage(streamId: string, body: Buffer) {
+    const key = `${streamId}.jpg`;
+    return this.uploadObject(THUMBNAILS_BUCKET_NAME, key, body, 'image/jpeg');
+  }
+
+  getAvatarUrl(key: string): string {
+    return this.buildPublicUrl(AVATARS_BUCKET_NAME, key);
+  }
+
   getCategoryImageUrl(key: string): string {
     return this.buildPublicUrl(CATEGORIES_BUCKET_NAME, key);
+  }
+
+  getThumbnailImageUrl(key: string): string {
+    return this.buildPublicUrl(THUMBNAILS_BUCKET_NAME, key);
   }
 
   private async ensureBucketExists(bucketName: string) {

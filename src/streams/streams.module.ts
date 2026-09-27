@@ -5,6 +5,7 @@ import { StreamReconcilerService } from './stream-reconciler.service';
 import { FollowsModule } from '../follows/follows.module';
 import { ViewerService } from './viewer.service';
 import { StreamsGateway } from './streams.gateway';
+import { ThumbnailService } from './thumbnail.service';
 
 @Module({
   imports: [forwardRef(() => FollowsModule)],
@@ -13,6 +14,7 @@ import { StreamsGateway } from './streams.gateway';
     StreamReconcilerService,
     ViewerService,
     StreamsGateway,
+    ThumbnailService,
   ],
   controllers: [StreamsController],
   exports: [ViewerService],
