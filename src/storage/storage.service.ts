@@ -62,7 +62,7 @@ export class StorageService implements OnModuleInit {
     return this.uploadObject(CATEGORIES_BUCKET_NAME, key, body, contentType);
   }
 
-  getCategoryUrl(key: string): string {
+  getCategoryImageUrl(key: string): string {
     return this.buildPublicUrl(CATEGORIES_BUCKET_NAME, key);
   }
 
