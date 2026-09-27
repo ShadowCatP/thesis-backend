@@ -159,6 +159,19 @@ describe('StreamsService', () => {
         { ...mockStreams[1], viewerCount: 0 },
       ]);
     });
+
+    it('should filter streams by category slug', async () => {
+      dbService.stream.findMany.mockResolvedValue([]);
+      viewerService.getViewerCounts.mockReturnValue({});
+
+      await service.getPublic('music');
+
+      expect(dbService.stream.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { category: { slug: 'music' } },
+        }),
+      );
+    });
   });
 
   describe('getPublicById', () => {

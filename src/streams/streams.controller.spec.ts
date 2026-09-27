@@ -142,8 +142,16 @@ describe('StreamsController', () => {
 
       const result = await controller.getPublic();
 
-      expect(streamsService.getPublic).toHaveBeenCalled();
+      expect(streamsService.getPublic).toHaveBeenCalledWith(undefined);
       expect(result).toEqual(mockStreams);
+    });
+
+    it('should pass category slug query param to service', async () => {
+      streamsService.getPublic.mockResolvedValue([]);
+
+      await controller.getPublic('music');
+
+      expect(streamsService.getPublic).toHaveBeenCalledWith('music');
     });
   });
 
