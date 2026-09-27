@@ -72,7 +72,7 @@ export class UsersService {
 
     if (avatar) {
       const key = await this.storageService.uploadAvatar(userId, avatar);
-      data.avatarUrl = this.storageService.getPublicUrl(key);
+      data.avatarUrl = this.storageService.getAvatarUrl(key);
     }
 
     return this.db.user.update({

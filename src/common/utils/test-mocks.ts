@@ -88,6 +88,7 @@ export function createMockCategory(
     id: 'category-1',
     slug: 'category-1',
     name: 'Category 1',
+    imageUrl: null,
     createdAt: new Date(),
     ...overrides,
   };
