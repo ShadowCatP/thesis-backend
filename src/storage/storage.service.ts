@@ -10,6 +10,13 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 
 const AVATARS_BUCKET_NAME = 'avatars';
+const CATEGORIES_BUCKET_NAME = 'categories';
+const THUMBNAILS_BUCKET_NAME = 'thumbnails';
+const PUBLIC_BUCKETS = [
+  AVATARS_BUCKET_NAME,
+  CATEGORIES_BUCKET_NAME,
+  THUMBNAILS_BUCKET_NAME,
+];
 
 @Injectable()
 export class StorageService implements OnModuleInit {
@@ -30,7 +37,47 @@ export class StorageService implements OnModuleInit {
     });
   }
   async onModuleInit() {
-    await this.ensureBucketExists(AVATARS_BUCKET_NAME);
+    for (const bucket of PUBLIC_BUCKETS) {
+      await this.ensureBucketExists(bucket);
+    }
+  }
+
+  async uploadAvatar(userId: string, file: Express.Multer.File) {
+    const ext = file.originalname.split('.').pop();
+    const key = `${userId}/${randomUUID()}.${ext}`;
+    return this.uploadObject(
+      AVATARS_BUCKET_NAME,
+      key,
+      file.buffer,
+      file.mimetype,
+    );
+  }
+
+  async uploadCategoryImage(
+    slug: string,
+    body: Buffer,
+    contentType: string,
+    ext: string,
+  ) {
+    const key = `${slug}.${ext}`;
+    return this.uploadObject(CATEGORIES_BUCKET_NAME, key, body, contentType);
+  }
+
+  async uploadThumbnailImage(streamId: string, body: Buffer) {
+    const key = `${streamId}.jpg`;
+    return this.uploadObject(THUMBNAILS_BUCKET_NAME, key, body, 'image/jpeg');
+  }
+
+  getAvatarUrl(key: string): string {
+    return this.buildPublicUrl(AVATARS_BUCKET_NAME, key);
+  }
+
+  getCategoryImageUrl(key: string): string {
+    return this.buildPublicUrl(CATEGORIES_BUCKET_NAME, key);
+  }
+
+  getThumbnailImageUrl(key: string): string {
+    return this.buildPublicUrl(THUMBNAILS_BUCKET_NAME, key);
   }
 
   private async ensureBucketExists(bucketName: string) {
@@ -63,25 +110,26 @@ export class StorageService implements OnModuleInit {
     this.logger.log(`Created a bucket:  ${bucketName}`);
   }
 
-  async uploadAvatar(userId: string, file: Express.Multer.File) {
-    const ext = file.originalname.split('.').pop();
-    const key = `${userId}/${randomUUID()}.${ext}`;
-
+  private async uploadObject(
+    bucket: string,
+    key: string,
+    body: Buffer,
+    contentType: string,
+  ) {
     await this.client.send(
       new PutObjectCommand({
-        Bucket: AVATARS_BUCKET_NAME,
+        Bucket: bucket,
         Key: key,
-        Body: file.buffer,
-        ContentType: file.mimetype,
+        Body: body,
+        ContentType: contentType,
       }),
     );
-
     return key;
   }
 
-  getPublicUrl(key: string): string {
+  private buildPublicUrl(bucket: string, key: string) {
     const publicBase =
       this.configService.getOrThrow<string>('MINIO_PUBLIC_URL');
-    return `${publicBase}/${AVATARS_BUCKET_NAME}/${key}`;
+    return `${publicBase}/${bucket}/${key}`;
   }
 }

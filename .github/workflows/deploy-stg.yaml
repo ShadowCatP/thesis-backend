@@ -57,8 +57,30 @@ jobs:
       - name: Run DB migrations
         run: docker compose run --rm app npx prisma migrate deploy
 
+      - name: Seed db
+        run: docker compose run --rm app npx prisma db seed
+
       - name: Deploy
         run: docker compose up -d --remove-orphans
+
+      - name: Check container health
+        run: |
+          for i in {1..12}; do
+            STATUS=$(docker inspect --format='{{json .State.Health.Status}}' backend-staging 2>/dev/null | tr -d '"')
+            
+            if [ "$STATUS" = "healthy" ]; then
+              exit 0
+            elif [ "$STATUS" = "unhealthy" ]; then
+              docker logs backend-staging --tail 50
+              exit 1
+            fi
+            
+            sleep 5
+          done
+
+          echo "Health check timed out!"
+          docker logs backend-staging --tail 50
+          exit 1
 
       - name: Clean up old images
         run: docker image prune -f

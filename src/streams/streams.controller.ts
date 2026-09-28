@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Res,
   UseGuards,
 } from '@nestjs/common';
@@ -31,8 +32,8 @@ export class StreamsController {
 
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  getPublic() {
-    return this.streamsService.getPublic();
+  getPublic(@Query('category') categorySlug?: string) {
+    return this.streamsService.getPublic(categorySlug);
   }
 
   @Post('validate-key')

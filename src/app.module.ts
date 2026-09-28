@@ -12,6 +12,7 @@ import { StorageModule } from './storage/storage.module';
 import { ConfigModule } from '@nestjs/config';
 import { FollowsModule } from './follows/follows.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { CategoriesModule } from './categories/categories.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
     ScheduleModule.forRoot(),
     StorageModule,
     FollowsModule,
+    CategoriesModule,
   ],
   controllers: [AppController],
   providers: [AppService, UsersService],

@@ -129,6 +129,11 @@ describe('StreamsController', () => {
           id: '1',
           title: 'Stream 1',
           isLive: true,
+          category: {
+            id: 'category-1',
+            slug: 'category-1',
+            name: 'Category 1',
+          },
           user: { id: 'user-1', username: 'user1', avatarUrl: null },
           viewerCount: 1,
         },
@@ -137,8 +142,16 @@ describe('StreamsController', () => {
 
       const result = await controller.getPublic();
 
-      expect(streamsService.getPublic).toHaveBeenCalled();
+      expect(streamsService.getPublic).toHaveBeenCalledWith(undefined);
       expect(result).toEqual(mockStreams);
+    });
+
+    it('should pass category slug query param to service', async () => {
+      streamsService.getPublic.mockResolvedValue([]);
+
+      await controller.getPublic('music');
+
+      expect(streamsService.getPublic).toHaveBeenCalledWith('music');
     });
   });
 
@@ -148,6 +161,7 @@ describe('StreamsController', () => {
         id: 'stream-1',
         title: 'Title',
         isLive: true,
+        category: null,
         user: { id: 'user-123', username: 'user1', avatarUrl: null },
         isOwner: true,
         ownerId: 'user-123',
@@ -171,6 +185,7 @@ describe('StreamsController', () => {
         id: 'stream-1',
         title: 'Title',
         isLive: true,
+        category: null,
         user: { id: 'user-123', username: 'user1', avatarUrl: null },
         isOwner: false,
         ownerId: 'user-123',
