@@ -16,7 +16,7 @@ FROM node:24-alpine
 
 WORKDIR /app
 
-RUN apk add --no-cache ffmpeg
+RUN apk add --no-cache ffmpeg curl
 
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules ./node_modules
