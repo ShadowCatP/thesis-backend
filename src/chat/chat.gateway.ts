@@ -112,19 +112,28 @@ export class ChatGateway implements OnGatewayConnection {
   }
 
   @SubscribeMessage('deleteMessage')
-  handleDeleteMessage(
+  async handleDeleteMessage(
     @ConnectedSocket() client: AuthedSocket,
     @MessageBody() dto: DeleteMessageDto,
   ) {
-    if (client.data.role !== 'owner' && client.data.role !== 'moderator') {
+    const role = await this.moderationService.getRole(
+      dto.streamId,
+      client.data.user?.id,
+    );
+    client.data.role = role;
+
+    if (role !== 'owner' && role !== 'moderator') {
       throw new ForbiddenException(
         "You don't have permission to delete messages",
       );
     }
 
-    this.server.to(dto.streamId).emit('messageDeleted', {
+    const deletion = {
       messageId: dto.messageId,
-      deletedBy: client.data.role,
-    });
+      deletedBy: role,
+    };
+
+    this.server.to(dto.streamId).emit('messageDeleted', deletion);
+    return deletion;
   }
 }
