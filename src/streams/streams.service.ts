@@ -16,6 +16,7 @@ import type {
   RecommendedStreamDto,
   StreamResponseDto,
 } from './dtos/stream-response.dto';
+import { ModerationService } from './moderation.service';
 
 @Injectable()
 export class StreamsService {
@@ -23,6 +24,7 @@ export class StreamsService {
     private db: DbService,
     private followsService: FollowsService,
     private viewerService: ViewerService,
+    private moderationService: ModerationService,
   ) {}
 
   async validatePublishStream(dto: ValidateStreamKeyDto) {
@@ -77,15 +79,17 @@ export class StreamsService {
     }
 
     const { userId, ...publicFields } = stream;
-    const [isFollowing, followerCount] = await Promise.all([
+    const [isFollowing, followerCount, role] = await Promise.all([
       this.followsService.isFollowing(viewerId, userId),
       this.followsService.followerCount(userId),
+      this.moderationService.getRole(id, viewerId),
     ]);
 
     return {
       ...publicFields,
       ownerId: userId,
-      isOwner: userId === viewerId,
+      isOwner: role === 'owner',
+      isModerator: role == 'moderator',
       isFollowing,
       followerCount,
       viewerCount: this.viewerService.getViewerCount(id),

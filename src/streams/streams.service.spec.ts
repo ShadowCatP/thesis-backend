@@ -12,6 +12,7 @@ import { createMockStream } from '../common/utils/test-mocks';
 import { FollowsService } from '../follows/follows.service';
 import { ViewerService } from './viewer.service';
 import type { Stream } from '@prisma/client';
+import { ModerationService } from './moderation.service';
 
 type RecommendedStream = Stream & {
   user: { id: string; username: string; avatarUrl: string | null };
@@ -23,6 +24,7 @@ describe('StreamsService', () => {
   let dbService: DeepMockProxy<DbService>;
   let followsService: DeepMockProxy<FollowsService>;
   let viewerService: DeepMockProxy<ViewerService>;
+  let moderationService: DeepMockProxy<ModerationService>;
 
   const createRecommendedStream = (
     overrides: Partial<RecommendedStream> = {},
@@ -42,6 +44,7 @@ describe('StreamsService', () => {
     dbService = mockDeep<DbService>();
     followsService = mockDeep<FollowsService>();
     viewerService = mockDeep<ViewerService>();
+    moderationService = mockDeep<ModerationService>();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -57,6 +60,10 @@ describe('StreamsService', () => {
         {
           provide: ViewerService,
           useValue: viewerService,
+        },
+        {
+          provide: ModerationService,
+          useValue: moderationService,
         },
       ],
     }).compile();
@@ -205,6 +212,8 @@ describe('StreamsService', () => {
       } as never);
       followsService.isFollowing.mockResolvedValue(false);
       followsService.followerCount.mockResolvedValue(5);
+      moderationService.getRole.mockResolvedValue('owner');
+      viewerService.getViewerCount.mockReturnValue(7);
 
       const result = await service.getPublicById(
         mockStream.id,
@@ -223,8 +232,10 @@ describe('StreamsService', () => {
         },
         ownerId: mockStream.userId,
         isOwner: true,
+        isModerator: false,
         isFollowing: false,
         followerCount: 5,
+        viewerCount: 7,
       });
     });
 
@@ -246,6 +257,8 @@ describe('StreamsService', () => {
       } as never);
       followsService.isFollowing.mockResolvedValue(true);
       followsService.followerCount.mockResolvedValue(5);
+      moderationService.getRole.mockResolvedValue('viewer');
+      viewerService.getViewerCount.mockReturnValue(3);
 
       const result = await service.getPublicById(mockStream.id, 'user-321');
 
@@ -257,8 +270,10 @@ describe('StreamsService', () => {
         category: null,
         ownerId: mockStream.userId,
         isOwner: false,
+        isModerator: false,
         isFollowing: true,
         followerCount: 5,
+        viewerCount: 3,
       });
     });
   });

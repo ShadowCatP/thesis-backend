@@ -7,6 +7,7 @@ import { ViewerService } from './viewer.service';
 import { StreamsGateway } from './streams.gateway';
 import { ThumbnailService } from './thumbnail.service';
 import { StorageModule } from '../storage/storage.module';
+import { ModerationService } from './moderation.service';
 
 @Module({
   imports: [forwardRef(() => FollowsModule), StorageModule],
@@ -16,6 +17,7 @@ import { StorageModule } from '../storage/storage.module';
     ViewerService,
     StreamsGateway,
     ThumbnailService,
+    ModerationService,
   ],
   controllers: [StreamsController],
   exports: [ViewerService],
