@@ -31,6 +31,7 @@ export interface PublicStreamDto {
 export interface PublicStreamDetailsDto extends PublicStreamDto {
   ownerId: string;
   isOwner: boolean;
+  isModerator: boolean;
   isFollowing: boolean;
   followerCount: number;
 }

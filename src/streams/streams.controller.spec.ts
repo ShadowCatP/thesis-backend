@@ -1,22 +1,24 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { StreamsController } from './streams.controller';
-import { StreamsService } from './streams.service';
-import { StreamHookGuard } from './guards/stream-hook.guard';
+import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
-import { DeepMockProxy, mockDeep } from 'jest-mock-extended';
-import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
-import { HookStreamUpdateDto, UpdateStreamDto } from './dtos/update-stream.dto';
 import {
   createMockAccessTokenUser,
   createMockStream,
 } from '../common/utils/test-mocks';
+import { HookStreamUpdateDto, UpdateStreamDto } from './dtos/update-stream.dto';
+import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
+import { StreamHookGuard } from './guards/stream-hook.guard';
+import { ModerationService } from './moderation.service';
+import { StreamsController } from './streams.controller';
+import { StreamsService } from './streams.service';
 import { ViewerService } from './viewer.service';
 
 describe('StreamsController', () => {
   let controller: StreamsController;
   let streamsService: DeepMockProxy<StreamsService>;
   let viewerService: DeepMockProxy<ViewerService>;
+  let moderationService: DeepMockProxy<ModerationService>;
 
   const mockUser = createMockAccessTokenUser();
 
@@ -24,6 +26,7 @@ describe('StreamsController', () => {
     jest.clearAllMocks();
     streamsService = mockDeep<StreamsService>();
     viewerService = mockDeep<ViewerService>();
+    moderationService = mockDeep<ModerationService>();
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StreamsController],
@@ -35,6 +38,10 @@ describe('StreamsController', () => {
         {
           provide: ViewerService,
           useValue: viewerService,
+        },
+        {
+          provide: ModerationService,
+          useValue: moderationService,
         },
       ],
     })
@@ -164,6 +171,7 @@ describe('StreamsController', () => {
         category: null,
         user: { id: 'user-123', username: 'user1', avatarUrl: null },
         isOwner: true,
+        isModerator: false,
         ownerId: 'user-123',
         isFollowing: false,
         followerCount: 5,
@@ -188,6 +196,7 @@ describe('StreamsController', () => {
         category: null,
         user: { id: 'user-123', username: 'user1', avatarUrl: null },
         isOwner: false,
+        isModerator: true,
         ownerId: 'user-123',
         isFollowing: true,
         followerCount: 5,

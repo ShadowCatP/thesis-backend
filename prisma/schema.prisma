@@ -21,9 +21,12 @@ model User {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  stream    Stream?
+  stream Stream?
+
   followers Follow[] @relation("FollowerRelation")
   following Follow[] @relation("FollowingRelation")
+
+  streamModerators StreamModerator[]
 }
 
 model Stream {
@@ -40,6 +43,8 @@ model Stream {
   categoryId String?
   category   StreamCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  streamModerators StreamModerator[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -52,6 +57,17 @@ model StreamCategory {
   createdAt DateTime @default(now())
 
   streams Stream[]
+}
+
+model StreamModerator {
+  streamId String
+  stream   Stream @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([streamId, userId])
 }
 
 model Follow {

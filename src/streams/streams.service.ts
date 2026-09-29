@@ -4,18 +4,19 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { DbService } from '../db/db.service';
-import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { randomBytes } from 'crypto';
-import { UpdateStreamDto } from './dtos/update-stream.dto';
+import { DbService } from '../db/db.service';
 import { FollowsService } from '../follows/follows.service';
-import { ViewerService } from './viewer.service';
 import type {
   PublicStreamDetailsDto,
   PublicStreamDto,
   RecommendedStreamDto,
   StreamResponseDto,
 } from './dtos/stream-response.dto';
+import { UpdateStreamDto } from './dtos/update-stream.dto';
+import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
+import { ModerationService } from './moderation.service';
+import { ViewerService } from './viewer.service';
 
 @Injectable()
 export class StreamsService {
@@ -23,6 +24,7 @@ export class StreamsService {
     private db: DbService,
     private followsService: FollowsService,
     private viewerService: ViewerService,
+    private moderationService: ModerationService,
   ) {}
 
   async validatePublishStream(dto: ValidateStreamKeyDto) {
@@ -77,15 +79,17 @@ export class StreamsService {
     }
 
     const { userId, ...publicFields } = stream;
-    const [isFollowing, followerCount] = await Promise.all([
+    const [isFollowing, followerCount, role] = await Promise.all([
       this.followsService.isFollowing(viewerId, userId),
       this.followsService.followerCount(userId),
+      this.moderationService.getRole(id, viewerId),
     ]);
 
     return {
       ...publicFields,
       ownerId: userId,
-      isOwner: userId === viewerId,
+      isOwner: role === 'owner',
+      isModerator: role == 'moderator',
       isFollowing,
       followerCount,
       viewerCount: this.viewerService.getViewerCount(id),
