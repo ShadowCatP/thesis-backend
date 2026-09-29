@@ -122,8 +122,9 @@ export class ChatGateway implements OnGatewayConnection {
       );
     }
 
-    this.server
-      .to(dto.streamId)
-      .emit('messageDeleted', { messageId: dto.messageId });
+    this.server.to(dto.streamId).emit('messageDeleted', {
+      messageId: dto.messageId,
+      deletedBy: client.data.role,
+    });
   }
 }
