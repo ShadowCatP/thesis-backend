@@ -1,4 +1,8 @@
-import { Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import {
@@ -15,6 +19,9 @@ import { ACCESS_COOKIE_NAME } from '../auth/auth.config';
 import { JwtPayload } from '../auth/types/jwt-payload.type';
 import { JoinRoomDto } from './dtos/join-room.dto';
 import { SendMessageDto } from './dtos/send-message.dto';
+import { ChatRole, ModerationService } from '../streams/moderation.service';
+import { DeleteMessageDto } from './dtos/delete-message.dto';
+import { randomUUID } from 'crypto';
 
 interface ChatUser {
   id: string;
@@ -24,6 +31,7 @@ interface ChatUser {
 interface AuthedSocket extends Socket {
   data: {
     user?: ChatUser;
+    role?: ChatRole;
   };
 }
 
@@ -43,6 +51,7 @@ export class ChatGateway implements OnGatewayConnection {
   constructor(
     private jwtService: JwtService,
     private configService: ConfigService,
+    private moderationService: ModerationService,
   ) {}
 
   handleConnection(client: AuthedSocket) {
@@ -70,6 +79,10 @@ export class ChatGateway implements OnGatewayConnection {
     @MessageBody() dto: JoinRoomDto,
   ) {
     await client.join(dto.streamId);
+    client.data.role = await this.moderationService.getRole(
+      dto.streamId,
+      client.data.user?.id,
+    );
   }
 
   @SubscribeMessage('leaveRoom')
@@ -89,10 +102,28 @@ export class ChatGateway implements OnGatewayConnection {
     if (!user) throw new UnauthorizedException('Must be logged in to chat');
 
     this.server.to(dto.streamId).emit('message', {
+      id: randomUUID(),
       userId: user.id,
       username: user.username,
+      role: client.data.role ?? 'viewer',
       content: dto.content,
       sentAt: new Date().toISOString(),
     });
+  }
+
+  @SubscribeMessage('deleteMessage')
+  handleDeleteMessage(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() dto: DeleteMessageDto,
+  ) {
+    if (client.data.role !== 'owner' && client.data.role !== 'moderator') {
+      throw new ForbiddenException(
+        "You don't have permission to delete messages",
+      );
+    }
+
+    this.server
+      .to(dto.streamId)
+      .emit('messageDeleted', { messageId: dto.messageId });
   }
 }
