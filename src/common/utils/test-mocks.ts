@@ -25,6 +25,8 @@ export function createMockUser(overrides?: Partial<User>): User {
     avatarUrl: null,
     password: 'hashed-password',
     refreshTokenHash: null,
+    isAdmin: false,
+    isTestUser: true,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
