@@ -4,19 +4,19 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { DbService } from '../db/db.service';
-import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { randomBytes } from 'crypto';
-import { UpdateStreamDto } from './dtos/update-stream.dto';
+import { DbService } from '../db/db.service';
 import { FollowsService } from '../follows/follows.service';
-import { ViewerService } from './viewer.service';
 import type {
   PublicStreamDetailsDto,
   PublicStreamDto,
   RecommendedStreamDto,
   StreamResponseDto,
 } from './dtos/stream-response.dto';
+import { UpdateStreamDto } from './dtos/update-stream.dto';
+import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { ModerationService } from './moderation.service';
+import { ViewerService } from './viewer.service';
 
 @Injectable()
 export class StreamsService {

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -22,12 +23,15 @@ import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { StreamHookGuard } from './guards/stream-hook.guard';
 import { StreamsService } from './streams.service';
 import { ViewerService } from './viewer.service';
+import { ModerationService } from './moderation.service';
+import { AddModeratorDto } from './dtos/add-moderator.dto';
 
 @Controller('streams')
 export class StreamsController {
   constructor(
     private streamsService: StreamsService,
     private viewerService: ViewerService,
+    private moderationService: ModerationService,
   ) {}
 
   @UseGuards(OptionalJwtAuthGuard)
@@ -103,5 +107,39 @@ export class StreamsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   heartbeat(@Param('id') id: string, @Body() dto: HeartbeatDto) {
     this.viewerService.heartbeat(id, dto.sessionId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/moderators')
+  addModerator(
+    @Param('id') streamId: string,
+    @Body() dto: AddModeratorDto,
+    @CurrentUser() user: AccessTokenUser,
+  ) {
+    return this.moderationService.addModerator(user.id, streamId, dto.username);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete(':id/moderators/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeModerator(
+    @Param('id') streamId: string,
+    @Param('userId') targetUserId: string,
+    @CurrentUser() user: AccessTokenUser,
+  ) {
+    return this.moderationService.removeModerator(
+      user.id,
+      streamId,
+      targetUserId,
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/moderators')
+  listModerators(
+    @Param('id') streamId: string,
+    @CurrentUser() user: AccessTokenUser,
+  ) {
+    return this.moderationService.listModerators(user.id, streamId);
   }
 }
