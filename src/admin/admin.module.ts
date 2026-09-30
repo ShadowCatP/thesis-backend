@@ -6,6 +6,7 @@ import { AdminSimulationService } from './admin-simulation.service';
 import { StreamsModule } from '../streams/streams.module';
 import { AdminStreamingService } from './admin-streaming.service';
 import { StorageModule } from '../storage/storage.module';
+import { AdminController } from './admin.controller';
 
 @Module({
   imports: [UsersModule, StreamsModule, StorageModule],
@@ -16,5 +17,6 @@ import { StorageModule } from '../storage/storage.module';
     AdminStreamingService,
   ],
   exports: [AdminGuard],
+  controllers: [AdminController],
 })
 export class AdminModule {}

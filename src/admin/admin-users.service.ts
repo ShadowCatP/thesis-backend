@@ -3,7 +3,7 @@ import { DbService } from '../db/db.service';
 import { randomBytes } from 'crypto';
 import bcrypt from 'bcrypt';
 
-interface TestUser {
+export interface TestUser {
   id: string;
   email: string;
   username: string;
