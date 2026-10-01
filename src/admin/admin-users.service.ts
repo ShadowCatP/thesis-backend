@@ -2,17 +2,22 @@ import { Injectable } from '@nestjs/common';
 import { DbService } from '../db/db.service';
 import { randomBytes } from 'crypto';
 import bcrypt from 'bcrypt';
+import { StreamsService } from '../streams/streams.service';
 
 export interface TestUser {
   id: string;
   email: string;
   username: string;
   password: string;
+  streamId: string;
 }
 
 @Injectable()
 export class AdminUsersService {
-  constructor(private db: DbService) {}
+  constructor(
+    private db: DbService,
+    private streamsService: StreamsService,
+  ) {}
 
   async createTestUsers(count: number) {
     const results: TestUser[] = [];
@@ -28,7 +33,15 @@ export class AdminUsersService {
         data: { email, username, password: hashed, isTestUser: true },
       });
 
-      results.push({ id: user.id, email, username, password });
+      const stream = await this.streamsService.getOrCreateForUser(user.id);
+
+      results.push({
+        id: user.id,
+        email,
+        username,
+        password,
+        streamId: stream.id,
+      });
     }
 
     return results;

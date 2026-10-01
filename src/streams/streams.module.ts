@@ -20,6 +20,6 @@ import { ModerationService } from './moderation.service';
     ModerationService,
   ],
   controllers: [StreamsController],
-  exports: [ViewerService, ModerationService],
+  exports: [ViewerService, ModerationService, StreamsService],
 })
 export class StreamsModule {}
