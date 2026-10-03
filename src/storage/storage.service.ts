@@ -1,17 +1,20 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import {
   CreateBucketCommand,
+  GetObjectCommand,
   HeadBucketCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
+import { Readable } from 'stream';
 
 const AVATARS_BUCKET_NAME = 'avatars';
 const CATEGORIES_BUCKET_NAME = 'categories';
 const THUMBNAILS_BUCKET_NAME = 'thumbnails';
+const DEBUG_VIDEOS_BUCKET_NAME = 'debug-videos';
 const PUBLIC_BUCKETS = [
   AVATARS_BUCKET_NAME,
   CATEGORIES_BUCKET_NAME,
@@ -40,6 +43,8 @@ export class StorageService implements OnModuleInit {
     for (const bucket of PUBLIC_BUCKETS) {
       await this.ensureBucketExists(bucket);
     }
+
+    await this.ensurePrivateBucketExists(DEBUG_VIDEOS_BUCKET_NAME);
   }
 
   async uploadAvatar(userId: string, file: Express.Multer.File) {
@@ -66,6 +71,23 @@ export class StorageService implements OnModuleInit {
   async uploadThumbnailImage(streamId: string, body: Buffer) {
     const key = `${streamId}.jpg`;
     return this.uploadObject(THUMBNAILS_BUCKET_NAME, key, body, 'image/jpeg');
+  }
+
+  async uploadDebugVideo(
+    id: string,
+    body: Buffer,
+    contentType: string,
+    ext: string,
+  ): Promise<string> {
+    const key = `${id}.${ext}`;
+    return this.uploadObject(DEBUG_VIDEOS_BUCKET_NAME, key, body, contentType);
+  }
+
+  async downloadDebugVideo(key: string): Promise<Readable> {
+    const res = await this.client.send(
+      new GetObjectCommand({ Bucket: DEBUG_VIDEOS_BUCKET_NAME, Key: key }),
+    );
+    return res.Body as Readable;
   }
 
   getAvatarUrl(key: string): string {
@@ -131,5 +153,16 @@ export class StorageService implements OnModuleInit {
     const publicBase =
       this.configService.getOrThrow<string>('MINIO_PUBLIC_URL');
     return `${publicBase}/${bucket}/${key}`;
+  }
+
+  private async ensurePrivateBucketExists(bucketName: string) {
+    try {
+      await this.client.send(new HeadBucketCommand({ Bucket: bucketName }));
+      return;
+    } catch {
+      // doesn't exist yet
+    }
+    await this.client.send(new CreateBucketCommand({ Bucket: bucketName }));
+    this.logger.log(`Created a private bucket: ${bucketName}`);
   }
 }

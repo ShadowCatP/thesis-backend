@@ -21,6 +21,9 @@ model User {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
+  isAdmin    Boolean @default(false)
+  isTestUser Boolean @default(false)
+
   stream Stream?
 
   followers Follow[] @relation("FollowerRelation")
@@ -79,4 +82,11 @@ model Follow {
 
   @@id([followerId, followingId])
   @@unique([followerId, followingId])
+}
+
+model DebugVideo {
+  id         String   @id @default(cuid(2))
+  name       String
+  storageKey String
+  createdAt  DateTime @default(now())
 }

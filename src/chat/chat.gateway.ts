@@ -22,6 +22,7 @@ import { SendMessageDto } from './dtos/send-message.dto';
 import { ChatRole, ModerationService } from '../streams/moderation.service';
 import { DeleteMessageDto } from './dtos/delete-message.dto';
 import { randomUUID } from 'crypto';
+import { OnEvent } from '@nestjs/event-emitter';
 
 interface ChatUser {
   id: string;
@@ -33,6 +34,15 @@ interface AuthedSocket extends Socket {
     user?: ChatUser;
     role?: ChatRole;
   };
+}
+
+interface ChatMessage {
+  id: string;
+  userId: string;
+  username: string;
+  role: ChatRole;
+  content: string;
+  sentAt: string;
 }
 
 @WebSocketGateway({
@@ -135,5 +145,16 @@ export class ChatGateway implements OnGatewayConnection {
 
     this.server.to(dto.streamId).emit('messageDeleted', deletion);
     return deletion;
+  }
+
+  @OnEvent('chat.debug-message')
+  handleDebugMessage({
+    streamId,
+    message,
+  }: {
+    streamId: string;
+    message: ChatMessage;
+  }) {
+    this.server.to(streamId).emit('message', message);
   }
 }

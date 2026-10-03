@@ -30,7 +30,7 @@ export class UsersService {
   async getPublicProfile(id: string) {
     const user = await this.db.user.findUnique({
       where: { id },
-      select: { id: true, username: true, avatarUrl: true },
+      select: { id: true, username: true, avatarUrl: true, isAdmin: true },
     });
 
     if (!user) throw new NotFoundException('User not found');
