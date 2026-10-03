@@ -92,7 +92,9 @@ export class AdminStreamingService {
       this.logger.log(
         `Debug loop stream for ${targetStreamId} exited with code ${code}`,
       );
-      this.activeProcesses.delete(targetStreamId);
+      if (this.activeProcesses.get(targetStreamId) === ffmpeg) {
+        this.activeProcesses.delete(targetStreamId);
+      }
     });
 
     this.activeProcesses.set(targetStreamId, ffmpeg);
@@ -101,8 +103,13 @@ export class AdminStreamingService {
   stopStream(streamId: string) {
     const proc = this.activeProcesses.get(streamId);
     if (proc) {
-      proc.kill('SIGTERM');
-      this.activeProcesses.delete(streamId);
+      proc.stdin?.write('q\n');
+
+      setTimeout(() => {
+        if (proc.exitCode === null && proc.signalCode === null) {
+          proc.kill('SIGTERM');
+        }
+      }, 1_000);
     }
   }
 
