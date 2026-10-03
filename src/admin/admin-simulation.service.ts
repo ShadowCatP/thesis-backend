@@ -3,6 +3,7 @@ import { ViewerService } from '../streams/viewer.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomUUID } from 'crypto';
 import { Interval } from '@nestjs/schedule';
+import { pickRandomUserColor } from '../common/constants';
 
 const FAKE_USERNAMES = [
   'lurker42',
@@ -56,6 +57,7 @@ export class AdminSimulationService {
           id: randomUUID(),
           userId: `debug-${username}`,
           username,
+          color: pickRandomUserColor(),
           role: 'viewer' as const,
           content,
           sentAt: new Date().toISOString(),

@@ -23,10 +23,12 @@ import { ChatRole, ModerationService } from '../streams/moderation.service';
 import { DeleteMessageDto } from './dtos/delete-message.dto';
 import { randomUUID } from 'crypto';
 import { OnEvent } from '@nestjs/event-emitter';
+import { UsersService } from '../users/users.service';
 
 interface ChatUser {
   id: string;
   username: string;
+  color?: string;
 }
 
 interface AuthedSocket extends Socket {
@@ -62,6 +64,7 @@ export class ChatGateway implements OnGatewayConnection {
     private jwtService: JwtService,
     private configService: ConfigService,
     private moderationService: ModerationService,
+    private usersService: UsersService,
   ) {}
 
   handleConnection(client: AuthedSocket) {
@@ -89,10 +92,23 @@ export class ChatGateway implements OnGatewayConnection {
     @MessageBody() dto: JoinRoomDto,
   ) {
     await client.join(dto.streamId);
-    client.data.role = await this.moderationService.getRole(
-      dto.streamId,
-      client.data.user?.id,
-    );
+
+    const userId = client.data.user?.id;
+    const [role, identity] = await Promise.all([
+      this.moderationService.getRole(dto.streamId, userId),
+      userId
+        ? this.usersService.getChatIdentity(userId)
+        : Promise.resolve(null),
+    ]);
+
+    client.data.role = role;
+    if (identity && client.data.user) {
+      client.data.user = {
+        ...client.data.user,
+        username: identity.username,
+        color: identity.color,
+      };
+    }
   }
 
   @SubscribeMessage('leaveRoom')
@@ -115,6 +131,7 @@ export class ChatGateway implements OnGatewayConnection {
       id: randomUUID(),
       userId: user.id,
       username: user.username,
+      color: user.color,
       role: client.data.role ?? 'viewer',
       content: dto.content,
       sentAt: new Date().toISOString(),

@@ -10,6 +10,7 @@ import {
   createMockAccessTokenUser,
   createMockFollow,
 } from '../common/utils/test-mocks';
+import { pickRandomUserColor } from '../common/constants';
 
 describe('UsersController', () => {
   let controller: UsersController;
@@ -48,6 +49,7 @@ describe('UsersController', () => {
         username: mockUser.username,
         avatarUrl: null,
         isAdmin: false,
+        color: pickRandomUserColor(),
       };
       usersService.getPublicProfile.mockResolvedValue(mockProfile);
 

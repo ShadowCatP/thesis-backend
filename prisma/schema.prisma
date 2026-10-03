@@ -18,6 +18,7 @@ model User {
   avatarUrl        String?
   password         String
   refreshTokenHash String?
+  color            String   @default("#F94144")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

@@ -9,12 +9,14 @@ import { Server } from 'socket.io';
 import { ACCESS_COOKIE_NAME } from '../auth/auth.config';
 import { ChatGateway } from './chat.gateway';
 import { ModerationService } from '../streams/moderation.service';
+import { UsersService } from '../users/users.service';
 
 describe('ChatGateway', () => {
   let gateway: ChatGateway;
   let jwtService: Pick<JwtService, 'verify'>;
   let configService: Pick<ConfigService, 'getOrThrow'>;
   let moderationService: Pick<ModerationService, 'getRole'>;
+  let usersService: Pick<UsersService, 'getChatIdentity'>;
   let server: { to: jest.Mock };
 
   const createClient = () =>
@@ -31,12 +33,18 @@ describe('ChatGateway', () => {
     jwtService = { verify: jest.fn() };
     configService = { getOrThrow: jest.fn().mockReturnValue('access-secret') };
     moderationService = { getRole: jest.fn().mockResolvedValue('viewer') };
+    usersService = {
+      getChatIdentity: jest
+        .fn()
+        .mockResolvedValue({ username: 'test', color: '#F94144' }),
+    };
     server = { to: jest.fn().mockReturnValue({ emit: jest.fn() }) };
 
     gateway = new ChatGateway(
       jwtService as JwtService,
       configService as ConfigService,
       moderationService as ModerationService,
+      usersService as UsersService,
     );
     gateway.server = server as unknown as Server;
   });

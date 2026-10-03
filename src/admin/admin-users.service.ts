@@ -3,6 +3,7 @@ import { DbService } from '../db/db.service';
 import { randomBytes } from 'crypto';
 import bcrypt from 'bcrypt';
 import { StreamsService } from '../streams/streams.service';
+import { pickRandomUserColor } from '../common/constants';
 
 export interface TestUser {
   id: string;
@@ -30,7 +31,13 @@ export class AdminUsersService {
 
       const hashed = await bcrypt.hash(password, 10);
       const user = await this.db.user.create({
-        data: { email, username, password: hashed, isTestUser: true },
+        data: {
+          email,
+          username,
+          password: hashed,
+          isTestUser: true,
+          color: pickRandomUserColor(),
+        },
       });
 
       const stream = await this.streamsService.getOrCreateForUser(user.id);

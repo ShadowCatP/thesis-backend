@@ -20,6 +20,7 @@ import { UpdateUserDto } from './dtos/update-user.dto';
 import { UsersService } from './users.service';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { FollowsService } from '../follows/follows.service';
+import { USER_COLORS } from '../common/constants';
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 
@@ -54,6 +55,11 @@ export class UsersController {
     avatar?: Express.Multer.File,
   ) {
     return this.usersService.updateUser(user.id, dto, avatar);
+  }
+
+  @Get('colors')
+  listColors() {
+    return USER_COLORS;
   }
 
   @UseGuards(JwtAuthGuard)

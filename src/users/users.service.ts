@@ -30,11 +30,24 @@ export class UsersService {
   async getPublicProfile(id: string) {
     const user = await this.db.user.findUnique({
       where: { id },
-      select: { id: true, username: true, avatarUrl: true, isAdmin: true },
+      select: {
+        id: true,
+        username: true,
+        avatarUrl: true,
+        color: true,
+        isAdmin: true,
+      },
     });
 
     if (!user) throw new NotFoundException('User not found');
     return user;
+  }
+
+  getChatIdentity(userId: string) {
+    return this.db.user.findUnique({
+      where: { id: userId },
+      select: { username: true, color: true },
+    });
   }
 
   findById(id: string) {

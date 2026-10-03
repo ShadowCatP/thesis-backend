@@ -1,5 +1,6 @@
 import type { Follow, Stream, StreamCategory, User } from '@prisma/client';
 import type { AccessTokenUser } from '../../auth/types/current-user.type';
+import { pickRandomUserColor } from '../constants';
 
 type MockStream = Stream & {
   user?: { id: string; username: string; avatarUrl: string | null };
@@ -27,6 +28,7 @@ export function createMockUser(overrides?: Partial<User>): User {
     refreshTokenHash: null,
     isAdmin: false,
     isTestUser: true,
+    color: pickRandomUserColor(),
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,

@@ -13,6 +13,7 @@ import { authConfig } from './auth.config';
 import { LoginDto } from './dtos/login.dto';
 import { RegisterDto } from './dtos/register.dto';
 import { JwtPayload } from './types/jwt-payload.type';
+import { pickRandomUserColor } from '../common/constants';
 
 @Injectable()
 export class AuthService {
@@ -36,6 +37,7 @@ export class AuthService {
       email: dto.email,
       username: dto.username,
       password: hashed,
+      color: pickRandomUserColor(),
     });
 
     return this.signToken(user.id, user.email, user.username);
