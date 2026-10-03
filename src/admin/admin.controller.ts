@@ -44,6 +44,11 @@ export class AdminController {
     return this.adminUsersService.deleteTestUsers(dto.ids);
   }
 
+  @Get('streams')
+  getAllStreams() {
+    return this.adminStreamingService.getStreams();
+  }
+
   @Post('streams/:id/simulate-viewers')
   simulateViewers(@Param('id') id: string, @Body() dto: SimulateViewerDto) {
     return this.adminSimulationService.setSimulatedViewerCount(id, dto.count);

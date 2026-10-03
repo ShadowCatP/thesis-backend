@@ -3,9 +3,15 @@ import { DbService } from '../db/db.service';
 import { StorageService } from '../storage/storage.service';
 import { ConfigService } from '@nestjs/config';
 import { ChildProcess, spawn } from 'child_process';
-import { createWriteStream, existsSync, mkdirSync } from 'fs';
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  renameSync,
+  unlinkSync,
+} from 'fs';
 import { randomUUID } from 'crypto';
-import { pipeline } from 'stream';
+import { pipeline } from 'stream/promises';
 
 const CACHE_DIR = '/tmp/debug-videos';
 
@@ -53,10 +59,6 @@ export class AdminStreamingService {
     const videoPath = await this.getCachedVideoPath(videoId);
     const rtmpUrl = `${this.mediaMtxRtmpUrl}/${targetStream.id}?token=${targetStream.streamKey}`;
 
-    // -c copy: no re-encoding. The Pi cannot transcode in real time, so
-    // uploaded test videos MUST already be H.264/AAC in an MP4 container,
-    // or this fails immediately. -re paces the file at its real playback
-    // speed — without it ffmpeg blasts the whole loop as fast as disk I/O allows
     const ffmpeg = spawn('ffmpeg', [
       '-re',
       '-stream_loop',
@@ -69,10 +71,6 @@ export class AdminStreamingService {
       'flv',
       rtmpUrl,
     ]);
-
-    ffmpeg.stderr.on('data', (chunk: Buffer) => {
-      this.logger.debug(`ffmpeg[${targetStreamId}]: ${chunk.toString()}`);
-    });
 
     ffmpeg.on('close', (code) => {
       this.logger.log(
@@ -92,7 +90,11 @@ export class AdminStreamingService {
     }
   }
 
-  private async getCachedVideoPath(videoId: string) {
+  getStreams() {
+    return this.db.stream.findMany({ include: { user: true } });
+  }
+
+  private async getCachedVideoPath(videoId: string): Promise<string> {
     const video = await this.db.debugVideo.findUnique({
       where: { id: videoId },
     });
@@ -101,10 +103,18 @@ export class AdminStreamingService {
     const localPath = `${CACHE_DIR}/${video.storageKey}`;
     if (existsSync(localPath)) return localPath;
 
-    const stream = await this.storageService.downloadDebugVideo(
-      video.storageKey,
-    );
-    pipeline(stream, createWriteStream(localPath));
+    const tmpPath = `${localPath}.tmp-${randomUUID()}`;
+    try {
+      const stream = await this.storageService.downloadDebugVideo(
+        video.storageKey,
+      );
+      await pipeline(stream, createWriteStream(tmpPath));
+      renameSync(tmpPath, localPath);
+    } catch (err) {
+      if (existsSync(tmpPath)) unlinkSync(tmpPath);
+      throw err;
+    }
+
     return localPath;
   }
 }
