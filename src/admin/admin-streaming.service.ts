@@ -48,13 +48,29 @@ export class AdminStreamingService {
     return this.db.debugVideo.findMany({ orderBy: { createdAt: 'desc' } });
   }
 
-  async startLoopStream(videoId: string, targetStreamId: string) {
+  async startLoopStream(
+    videoId: string,
+    targetStreamId: string,
+    categoryId?: string,
+  ) {
     this.stopStream(targetStreamId);
 
     const targetStream = await this.db.stream.findUnique({
       where: { id: targetStreamId },
     });
     if (!targetStream) throw new NotFoundException('Stream not found');
+
+    if (categoryId) {
+      const category = await this.db.streamCategory.findUnique({
+        where: { id: categoryId },
+      });
+      if (!category) throw new NotFoundException('Category not found');
+
+      await this.db.stream.update({
+        where: { id: targetStreamId },
+        data: { categoryId },
+      });
+    }
 
     const videoPath = await this.getCachedVideoPath(videoId);
     const rtmpUrl = `${this.mediaMtxRtmpUrl}/${targetStream.id}?token=${targetStream.streamKey}`;

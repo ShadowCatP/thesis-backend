@@ -78,7 +78,11 @@ export class AdminController {
 
   @Post('videos/:id/start-stream')
   startStream(@Param('id') id: string, @Body() dto: StartLoopStreamDto) {
-    return this.adminStreamingService.startLoopStream(id, dto.targetStreamId);
+    return this.adminStreamingService.startLoopStream(
+      id,
+      dto.targetStreamId,
+      dto.categoryId,
+    );
   }
 
   @Post('streams/:id/stop-debug-stream')
