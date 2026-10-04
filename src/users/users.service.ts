@@ -91,7 +91,13 @@ export class UsersService {
     return this.db.user.update({
       where: { id: userId },
       data,
-      select: { id: true, email: true, username: true, avatarUrl: true },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        avatarUrl: true,
+        color: true,
+      },
     });
   }
 }

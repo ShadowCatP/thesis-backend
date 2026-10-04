@@ -77,6 +77,7 @@ describe('UsersController', () => {
         email: 'test@example.com',
         username: 'newusername',
         avatarUrl: null,
+        color: '#ffffff',
       };
       usersService.updateUser.mockResolvedValue(updatedProfile);
 
