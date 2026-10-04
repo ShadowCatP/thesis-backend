@@ -57,6 +57,7 @@ export class FollowsService {
             id: true,
             username: true,
             avatarUrl: true,
+            color: true,
             stream: { select: { id: true, isLive: true } },
           },
         },
@@ -75,6 +76,7 @@ export class FollowsService {
             id: r.following.id,
             username: r.following.username,
             avatarUrl: r.following.avatarUrl,
+            color: r.following.color,
           },
         },
       ];

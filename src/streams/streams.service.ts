@@ -52,7 +52,9 @@ export class StreamsService {
         title: true,
         thumbnailUrl: true,
         category: { select: { id: true, slug: true, name: true } },
-        user: { select: { id: true, username: true, avatarUrl: true } },
+        user: {
+          select: { id: true, username: true, avatarUrl: true, color: true },
+        },
       },
     });
     const counts = this.viewerService.getViewerCounts(streams.map((s) => s.id));
@@ -71,7 +73,9 @@ export class StreamsService {
         isLive: true,
         userId: true,
         category: { select: { id: true, slug: true, name: true } },
-        user: { select: { id: true, username: true, avatarUrl: true } },
+        user: {
+          select: { id: true, username: true, avatarUrl: true, color: true },
+        },
       },
     });
     if (!stream) {
@@ -160,7 +164,9 @@ export class StreamsService {
         userId: true,
         isLive: true,
         category: { select: { id: true, slug: true, name: true } },
-        user: { select: { id: true, username: true, avatarUrl: true } },
+        user: {
+          select: { id: true, username: true, avatarUrl: true, color: true },
+        },
       },
     });
 

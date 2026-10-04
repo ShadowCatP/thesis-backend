@@ -151,6 +151,7 @@ describe('UsersController', () => {
             id: 'user-2',
             username: 'user-2',
             avatarUrl: null,
+            color: '#ffffff',
           },
         },
       ];
