@@ -63,6 +63,7 @@ export function createMockStream(
     title: 'Test Stream',
     thumbnailUrl: null,
     isLive: false,
+    isAgeRestricted: false,
     userId: 'user-123',
     createdAt: new Date(),
     updatedAt: new Date(),

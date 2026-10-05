@@ -36,8 +36,11 @@ export class StreamsController {
 
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  getPublic(@Query('category') categorySlug?: string) {
-    return this.streamsService.getPublic(categorySlug);
+  getPublic(
+    @CurrentUser() user: AccessTokenUser | null,
+    @Query('category') categorySlug?: string,
+  ) {
+    return this.streamsService.getPublic(categorySlug, user?.id);
   }
 
   @Post('validate-key')

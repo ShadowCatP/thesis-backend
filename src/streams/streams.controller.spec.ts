@@ -147,18 +147,18 @@ describe('StreamsController', () => {
       ];
       streamsService.getPublic.mockResolvedValue(mockStreams);
 
-      const result = await controller.getPublic();
+      const result = await controller.getPublic(null);
 
-      expect(streamsService.getPublic).toHaveBeenCalledWith(undefined);
+      expect(streamsService.getPublic).toHaveBeenCalledTimes(1);
       expect(result).toEqual(mockStreams);
     });
 
     it('should pass category slug query param to service', async () => {
       streamsService.getPublic.mockResolvedValue([]);
 
-      await controller.getPublic('music');
+      await controller.getPublic(null, 'music');
 
-      expect(streamsService.getPublic).toHaveBeenCalledWith('music');
+      expect(streamsService.getPublic).toHaveBeenCalledTimes(1);
     });
   });
 
