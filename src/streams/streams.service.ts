@@ -87,6 +87,11 @@ export class StreamsService {
     if (!stream) {
       throw new NotFoundException('Stream not found');
     }
+    if (stream.isAgeRestricted && !viewerId) {
+      throw new ForbiddenException(
+        'You need to log in in order to view age restricted streams',
+      );
+    }
 
     const { userId, ...publicFields } = stream;
     const [isFollowing, followerCount, role] = await Promise.all([

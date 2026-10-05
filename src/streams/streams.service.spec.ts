@@ -229,6 +229,29 @@ describe('StreamsService', () => {
       );
     });
 
+    it('should throw ForbiddenException for unauthorized age-restricted streams', async () => {
+      const ageRestrictedStream = createMockStream({
+        id: 'restricted-stream',
+        isAgeRestricted: true,
+      });
+      dbService.stream.findUnique.mockResolvedValue({
+        ...ageRestrictedStream,
+        category: null,
+        user: {
+          id: ageRestrictedStream.userId,
+          username: 'streamer1',
+          avatarUrl: null,
+          color: '#ffffff',
+        },
+      } as never);
+
+      await expect(
+        service.getPublicById(ageRestrictedStream.id),
+      ).rejects.toThrow(ForbiddenException);
+      expect(followsService.isFollowing).not.toHaveBeenCalled();
+      expect(moderationService.getRole).not.toHaveBeenCalled();
+    });
+
     it('should return public fields with isOwner true when viewerId matches userId', async () => {
       const mockStream = createMockStream({
         id: 'stream-1',
