@@ -41,16 +41,21 @@ export class StreamsService {
     }
   }
 
-  async getPublic(categorySlug?: string): Promise<PublicStreamDto[]> {
+  async getPublic(
+    categorySlug?: string,
+    viewerId?: string,
+  ): Promise<PublicStreamDto[]> {
     const streams = await this.db.stream.findMany({
       where: {
         isLive: true,
         ...(categorySlug ? { category: { slug: categorySlug } } : {}),
+        ...(viewerId ? {} : { isAgeRestricted: false }),
       },
       select: {
         id: true,
         title: true,
         thumbnailUrl: true,
+        isAgeRestricted: true,
         category: { select: { id: true, slug: true, name: true } },
         user: {
           select: { id: true, username: true, avatarUrl: true, color: true },
@@ -71,6 +76,7 @@ export class StreamsService {
         id: true,
         title: true,
         isLive: true,
+        isAgeRestricted: true,
         userId: true,
         category: { select: { id: true, slug: true, name: true } },
         user: {
@@ -80,6 +86,11 @@ export class StreamsService {
     });
     if (!stream) {
       throw new NotFoundException('Stream not found');
+    }
+    if (stream.isAgeRestricted && !viewerId) {
+      throw new ForbiddenException(
+        'You need to log in in order to view age restricted streams',
+      );
     }
 
     const { userId, ...publicFields } = stream;
@@ -157,12 +168,14 @@ export class StreamsService {
       where: {
         isLive: true,
         ...(viewerId ? { userId: { not: viewerId } } : {}),
+        ...(viewerId ? {} : { isAgeRestricted: false }),
       },
       select: {
         id: true,
         title: true,
         userId: true,
         isLive: true,
+        isAgeRestricted: true,
         category: { select: { id: true, slug: true, name: true } },
         user: {
           select: { id: true, username: true, avatarUrl: true, color: true },

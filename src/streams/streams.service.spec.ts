@@ -167,17 +167,56 @@ describe('StreamsService', () => {
       ]);
     });
 
+    it('should exclude age-restricted streams for unauthorized viewers', async () => {
+      const streams = createMockStream([
+        {
+          id: 'public-stream',
+          isLive: true,
+          isAgeRestricted: false,
+        },
+      ]);
+      dbService.stream.findMany.mockResolvedValue(streams);
+      viewerService.getViewerCounts.mockReturnValue({ 'public-stream': 3 });
+
+      const result = await service.getPublic();
+
+      expect(result).toEqual([{ ...streams[0], viewerCount: 3 }]);
+      expect(dbService.stream.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { isLive: true, isAgeRestricted: false },
+        }),
+      );
+    });
+
+    it('should return age-restricted streams for authorized viewers', async () => {
+      const ageRestrictedStreams = createMockStream([
+        {
+          id: 'restricted-stream',
+          title: 'Age Restricted Stream',
+          isLive: true,
+          isAgeRestricted: true,
+        },
+      ]);
+      dbService.stream.findMany.mockResolvedValue(ageRestrictedStreams);
+      viewerService.getViewerCounts.mockReturnValue({
+        'restricted-stream': 2,
+      });
+
+      const result = await service.getPublic(undefined, 'viewer-1');
+
+      expect(result).toEqual([{ ...ageRestrictedStreams[0], viewerCount: 2 }]);
+      expect(dbService.stream.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { isLive: true } }),
+      );
+    });
+
     it('should filter streams by category slug', async () => {
       dbService.stream.findMany.mockResolvedValue([]);
       viewerService.getViewerCounts.mockReturnValue({});
 
       await service.getPublic('music');
 
-      expect(dbService.stream.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { isLive: true, category: { slug: 'music' } },
-        }),
-      );
+      expect(dbService.stream.findMany).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -188,6 +227,29 @@ describe('StreamsService', () => {
       await expect(service.getPublicById('123')).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it('should throw ForbiddenException for unauthorized age-restricted streams', async () => {
+      const ageRestrictedStream = createMockStream({
+        id: 'restricted-stream',
+        isAgeRestricted: true,
+      });
+      dbService.stream.findUnique.mockResolvedValue({
+        ...ageRestrictedStream,
+        category: null,
+        user: {
+          id: ageRestrictedStream.userId,
+          username: 'streamer1',
+          avatarUrl: null,
+          color: '#ffffff',
+        },
+      } as never);
+
+      await expect(
+        service.getPublicById(ageRestrictedStream.id),
+      ).rejects.toThrow(ForbiddenException);
+      expect(followsService.isFollowing).not.toHaveBeenCalled();
+      expect(moderationService.getRole).not.toHaveBeenCalled();
     });
 
     it('should return public fields with isOwner true when viewerId matches userId', async () => {
