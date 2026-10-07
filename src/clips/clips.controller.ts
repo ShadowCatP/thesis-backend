@@ -28,7 +28,8 @@ export class ClipsController {
       streamId,
       user.id,
       dto.title,
-      dto.durationSec,
+      dto.startOffsetSec,
+      dto.endOffsetSec,
     );
   }
 

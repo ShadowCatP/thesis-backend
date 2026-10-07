@@ -33,11 +33,13 @@ export class ClipsService {
     streamId: string,
     creatorId: string,
     title: string,
-    durationSec: number,
+    startOffsetSec: number,
+    endOffsetSec: number,
   ) {
-    if (durationSec <= 0 || durationSec > MAX_CLIP_DURATION_SEC) {
+    const durationSec = startOffsetSec - endOffsetSec;
+    if (startOffsetSec <= endOffsetSec || durationSec > MAX_CLIP_DURATION_SEC) {
       throw new BadRequestException(
-        `Duration must be between 1 and ${MAX_CLIP_DURATION_SEC} seconds`,
+        `Clip range must be between 1 and ${MAX_CLIP_DURATION_SEC} seconds`,
       );
     }
 
@@ -57,16 +59,19 @@ export class ClipsService {
       variantUrl ?? playlistUrl,
     );
 
-    // Walk backward from the newest segment until we've covered the
-    // requested duration.
     const selected: HlsSegment[] = [];
-    let covered = 0;
-    for (let i = allSegments.length - 1; i >= 0 && covered < durationSec; i--) {
-      selected.unshift(allSegments[i]);
-      covered += allSegments[i].durationSeconds;
+    let newestOffset = 0;
+    for (let i = allSegments.length - 1; i >= 0; i--) {
+      const segment = allSegments[i];
+      const oldestOffset = newestOffset + segment.durationSeconds;
+      const overlapsRange =
+        oldestOffset > endOffsetSec && newestOffset < startOffsetSec;
+
+      if (overlapsRange) selected.unshift(segment);
+      newestOffset = oldestOffset;
     }
 
-    if (selected.length === 0) {
+    if (selected.length === 0 || newestOffset < startOffsetSec) {
       throw new BadRequestException(
         'Not enough buffered video to create a clip yet',
       );
@@ -105,7 +110,7 @@ export class ClipsService {
           creatorId,
           title,
           videoUrl: this.storageService.getClipUrl(videoKey),
-          duration: Math.round(covered),
+          duration: Math.round(durationSec),
         },
       });
     } finally {

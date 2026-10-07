@@ -41,11 +41,22 @@ describe('ClipsService', () => {
   });
 
   describe('createClip', () => {
-    it.each([0, -1, 61])(
-      'should reject invalid duration %s',
-      async (durationSec) => {
+    it.each([
+      [0, 0],
+      [10, 10],
+      [61, 0],
+      [0, 10],
+    ])(
+      'should reject invalid range %s to %s seconds behind live edge',
+      async (startOffsetSec, endOffsetSec) => {
         await expect(
-          service.createClip('stream-1', 'user-1', 'Clip', durationSec),
+          service.createClip(
+            'stream-1',
+            'user-1',
+            'Clip',
+            startOffsetSec,
+            endOffsetSec,
+          ),
         ).rejects.toThrow(BadRequestException);
         expect(dbService.stream.findUnique).not.toHaveBeenCalled();
       },
@@ -55,7 +66,7 @@ describe('ClipsService', () => {
       dbService.stream.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.createClip('stream-1', 'user-1', 'Clip', 10),
+        service.createClip('stream-1', 'user-1', 'Clip', 10, 0),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -63,7 +74,7 @@ describe('ClipsService', () => {
       dbService.stream.findUnique.mockResolvedValue(createMockStream());
 
       await expect(
-        service.createClip('stream-1', 'user-1', 'Clip', 10),
+        service.createClip('stream-1', 'user-1', 'Clip', 10, 0),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -76,7 +87,7 @@ describe('ClipsService', () => {
         .mockResolvedValue(new Response(''));
 
       await expect(
-        service.createClip('stream-1', 'user-1', 'Clip', 10),
+        service.createClip('stream-1', 'user-1', 'Clip', 10, 0),
       ).rejects.toThrow('Not enough buffered video to create a clip yet');
 
       expect(storageService.uploadClip).not.toHaveBeenCalled();
