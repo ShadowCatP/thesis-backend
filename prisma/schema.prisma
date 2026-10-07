@@ -30,6 +30,8 @@ model User {
   followers Follow[] @relation("FollowerRelation")
   following Follow[] @relation("FollowingRelation")
 
+  clips Clip[]
+
   streamModerators StreamModerator[]
 }
 
@@ -49,6 +51,8 @@ model Stream {
 
   categoryId String?
   category   StreamCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  clips Clip[]
 
   streamModerators StreamModerator[]
 }
@@ -90,4 +94,19 @@ model DebugVideo {
   name       String
   storageKey String
   createdAt  DateTime @default(now())
+}
+
+model Clip {
+  id           String   @id @default(cuid(2))
+  title        String
+  videoUrl     String
+  thumbnailUrl String?
+  duration     Int
+  createdAt    DateTime @default(now())
+
+  streamId String
+  stream   Stream @relation(fields: [streamId], references: [id], onDelete: Cascade)
+
+  creatorId String
+  creator   User   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 }
