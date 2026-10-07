@@ -3,6 +3,11 @@ import { DbService } from '../db/db.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
+import {
+  fetchPlaylist,
+  parseSegments,
+  resolveVariantUri,
+} from '../common/utils/hls';
 
 interface MediaMtxPathsListResponse {
   items: { name: string; ready: boolean }[];
@@ -107,45 +112,18 @@ export class StreamReconcilerService implements OnModuleInit {
     const playlistUrl = `${this.mediaMtxHlsUrl.replace(/\/$/, '')}/${streamId}/index.m3u8`;
 
     try {
-      const masterPlaylist = await this.fetchPlaylist(playlistUrl);
-      const variantUri = masterPlaylist
-        .split('\n')
-        .map((line) => line.trim())
-        .find(
-          (line, index, lines) =>
-            index > 0 &&
-            lines[index - 1].startsWith('#EXT-X-STREAM-INF:') &&
-            line.length > 0 &&
-            !line.startsWith('#'),
-        );
-
+      const masterPlaylist = await fetchPlaylist(playlistUrl);
+      const variantUri = resolveVariantUri(masterPlaylist, playlistUrl);
       const playlist = variantUri
-        ? await this.fetchPlaylist(new URL(variantUri, playlistUrl).toString())
+        ? await fetchPlaylist(variantUri)
         : masterPlaylist;
 
-      let segmentCount = 0;
-      let waitingForSegment = false;
-
-      for (const line of playlist.split('\n')) {
-        const trimmed = line.trim();
-        if (trimmed.startsWith('#EXTINF:')) {
-          waitingForSegment = true;
-        } else if (waitingForSegment && trimmed && !trimmed.startsWith('#')) {
-          segmentCount += 1;
-          waitingForSegment = false;
-          if (segmentCount >= MIN_HLS_SEGMENTS) return true;
-        }
-      }
+      return (
+        parseSegments(playlist, variantUri ?? playlistUrl).length >=
+        MIN_HLS_SEGMENTS
+      );
     } catch {
       return false;
     }
-
-    return false;
-  }
-
-  private async fetchPlaylist(url: string): Promise<string> {
-    const res = await fetch(url, { signal: AbortSignal.timeout(900) });
-    if (!res.ok) throw new Error(`HLS playlist responded with ${res.status}`);
-    return res.text();
   }
 }
