@@ -13,9 +13,15 @@ import type { AccessTokenUser } from '../auth/types/current-user.type';
 import { CreateClipDto } from './dtos/create-clip.dto';
 import { ClipsService } from './clips.service';
 
-@Controller('clips')
+@Controller('streams')
 export class ClipsController {
   constructor(private clipsService: ClipsService) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/clips/available-window')
+  getAvailableWindow(@Param('id') streamId: string) {
+    return this.clipsService.getAvailableWindow(streamId);
+  }
 
   @UseGuards(JwtAuthGuard)
   @Post(':id/clips')

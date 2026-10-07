@@ -142,6 +142,28 @@ export class ClipsService {
     return this.db.clip.delete({ where: { id: clipId } });
   }
 
+  async getAvailableWindow(streamId: string): Promise<number> {
+    const stream = await this.db.stream.findUnique({ where: { id: streamId } });
+    if (!stream?.isLive) return 0;
+
+    try {
+      const playlistUrl = `${this.hlsUrl.replace(/\/$/, '')}/${streamId}/index.m3u8`;
+      const masterPlaylist = await fetchPlaylist(playlistUrl);
+      const variantUrl = resolveVariantUri(masterPlaylist, playlistUrl);
+      const variantPlaylist = variantUrl
+        ? await fetchPlaylist(variantUrl)
+        : masterPlaylist;
+      const segments = parseSegments(
+        variantPlaylist,
+        variantUrl ?? playlistUrl,
+      );
+
+      return segments.reduce((sum, s) => sum + s.durationSeconds, 0);
+    } catch {
+      return 0;
+    }
+  }
+
   private runFfmpegConcat(
     concatListPath: string,
     outputPath: string,
