@@ -15,10 +15,12 @@ const AVATARS_BUCKET_NAME = 'avatars';
 const CATEGORIES_BUCKET_NAME = 'categories';
 const THUMBNAILS_BUCKET_NAME = 'thumbnails';
 const DEBUG_VIDEOS_BUCKET_NAME = 'debug-videos';
+const CLIPS_BUCKET_NAME = 'clips';
 const PUBLIC_BUCKETS = [
   AVATARS_BUCKET_NAME,
   CATEGORIES_BUCKET_NAME,
   THUMBNAILS_BUCKET_NAME,
+  CLIPS_BUCKET_NAME,
 ];
 
 @Injectable()
@@ -83,6 +85,11 @@ export class StorageService implements OnModuleInit {
     return this.uploadObject(DEBUG_VIDEOS_BUCKET_NAME, key, body, contentType);
   }
 
+  async uploadClip(clipId: string, body: Buffer) {
+    const key = `${clipId}.mp4`;
+    return this.uploadObject(CLIPS_BUCKET_NAME, key, body, 'video/mp4');
+  }
+
   async downloadDebugVideo(key: string): Promise<Readable> {
     const res = await this.client.send(
       new GetObjectCommand({ Bucket: DEBUG_VIDEOS_BUCKET_NAME, Key: key }),
@@ -100,6 +107,10 @@ export class StorageService implements OnModuleInit {
 
   getThumbnailImageUrl(key: string): string {
     return this.buildPublicUrl(THUMBNAILS_BUCKET_NAME, key);
+  }
+
+  getClipUrl(key: string): string {
+    return this.buildPublicUrl(CLIPS_BUCKET_NAME, key);
   }
 
   private async ensureBucketExists(bucketName: string) {
