@@ -3,10 +3,7 @@ import { DbService } from '../db/db.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
-
-interface MediaMtxPathsListResponse {
-  items: { name: string; ready: boolean }[];
-}
+import type { MediaMtxPathsListResponse } from '../common/types/media-mtx.type';
 
 const MIN_HLS_SEGMENTS = 2;
 

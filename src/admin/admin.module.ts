@@ -7,6 +7,7 @@ import { StreamsModule } from '../streams/streams.module';
 import { AdminStreamingService } from './admin-streaming.service';
 import { StorageModule } from '../storage/storage.module';
 import { AdminController } from './admin.controller';
+import { AdminService } from './admin.service';
 
 @Module({
   imports: [UsersModule, StreamsModule, StorageModule],
@@ -15,6 +16,7 @@ import { AdminController } from './admin.controller';
     AdminUsersService,
     AdminSimulationService,
     AdminStreamingService,
+    AdminService,
   ],
   exports: [AdminGuard],
   controllers: [AdminController],
