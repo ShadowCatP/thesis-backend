@@ -14,6 +14,7 @@ import { FollowsModule } from './follows/follows.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { CategoriesModule } from './categories/categories.module';
 import { AdminModule } from './admin/admin.module';
+import { RecordingsModule } from './recordings/recordings.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { AdminModule } from './admin/admin.module';
     FollowsModule,
     CategoriesModule,
     AdminModule,
+    RecordingsModule,
   ],
   controllers: [AppController],
   providers: [AppService, UsersService],
