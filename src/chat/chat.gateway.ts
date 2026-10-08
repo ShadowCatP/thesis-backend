@@ -24,6 +24,7 @@ import { DeleteMessageDto } from './dtos/delete-message.dto';
 import { randomUUID } from 'crypto';
 import { OnEvent } from '@nestjs/event-emitter';
 import { UsersService } from '../users/users.service';
+import { DbService } from '../db/db.service';
 
 interface ChatUser {
   id: string;
@@ -65,6 +66,7 @@ export class ChatGateway implements OnGatewayConnection {
     private configService: ConfigService,
     private moderationService: ModerationService,
     private usersService: UsersService,
+    private db: DbService,
   ) {}
 
   handleConnection(client: AuthedSocket) {
@@ -91,6 +93,14 @@ export class ChatGateway implements OnGatewayConnection {
     @ConnectedSocket() client: AuthedSocket,
     @MessageBody() dto: JoinRoomDto,
   ) {
+    const stream = await this.db.stream.findUnique({
+      where: { id: dto.streamId },
+      select: { isBanned: true },
+    });
+    if (!stream || stream.isBanned) {
+      throw new ForbiddenException('Cannot join this stream');
+    }
+
     await client.join(dto.streamId);
 
     const userId = client.data.user?.id;

@@ -127,6 +127,20 @@ describe('StreamsService', () => {
 
       await expect(service.validatePublishStream(dto)).resolves.not.toThrow();
     });
+
+    it('should reject banned streams even with a valid stream key', async () => {
+      dbService.stream.findUnique.mockResolvedValue(
+        createMockStream({ streamKey: 'valid', isBanned: true }),
+      );
+
+      await expect(
+        service.validatePublishStream({
+          action: 'publish',
+          path: 'stream-1',
+          token: 'valid',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
   });
 
   describe('getPublic', () => {
@@ -183,7 +197,7 @@ describe('StreamsService', () => {
       expect(result).toEqual([{ ...streams[0], viewerCount: 3 }]);
       expect(dbService.stream.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { isLive: true, isAgeRestricted: false },
+          where: { isLive: true, isAgeRestricted: false, isBanned: false },
         }),
       );
     });
@@ -206,7 +220,9 @@ describe('StreamsService', () => {
 
       expect(result).toEqual([{ ...ageRestrictedStreams[0], viewerCount: 2 }]);
       expect(dbService.stream.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { isLive: true } }),
+        expect.objectContaining({
+          where: { isLive: true, isBanned: false },
+        }),
       );
     });
 
@@ -372,6 +388,17 @@ describe('StreamsService', () => {
   });
 
   describe('rotateKey', () => {
+    it('should reject rotation for a banned stream', async () => {
+      dbService.stream.findUnique.mockResolvedValue(
+        createMockStream({ userId: 'user-123', isBanned: true }),
+      );
+
+      await expect(service.rotateKey('user-123')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(dbService.stream.upsert).not.toHaveBeenCalled();
+    });
+
     it('should upsert the stream with a new 48-character hex streamKey', async () => {
       const mockStream = createMockStream({
         userId: 'user-123',
@@ -419,6 +446,17 @@ describe('StreamsService', () => {
   });
 
   describe('updateStream', () => {
+    it('should reject updates for a banned stream', async () => {
+      dbService.stream.findUnique.mockResolvedValue(
+        createMockStream({ userId: 'user-123', isBanned: true }),
+      );
+
+      await expect(
+        service.updateStream('user-123', 'stream-1', { title: 'New Title' }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(dbService.stream.update).not.toHaveBeenCalled();
+    });
+
     it('should throw NotFoundException if stream does not exist', async () => {
       dbService.stream.findUnique.mockResolvedValue(null);
 
@@ -592,7 +630,11 @@ describe('StreamsService', () => {
 
       expect(dbService.stream.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { isLive: true, userId: { not: 'viewer-1' } },
+          where: {
+            isLive: true,
+            isBanned: false,
+            userId: { not: 'viewer-1' },
+          },
         }),
       );
     });

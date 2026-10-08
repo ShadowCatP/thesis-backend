@@ -10,11 +10,13 @@ import { ACCESS_COOKIE_NAME } from '../auth/auth.config';
 import { ChatGateway } from './chat.gateway';
 import { ModerationService } from '../streams/moderation.service';
 import { UsersService } from '../users/users.service';
+import { DbService } from '../db/db.service';
 
 describe('ChatGateway', () => {
   let gateway: ChatGateway;
   let jwtService: Pick<JwtService, 'verify'>;
   let configService: Pick<ConfigService, 'getOrThrow'>;
+  let dbService: Pick<DbService, 'stream'>;
   let moderationService: Pick<ModerationService, 'getRole'>;
   let usersService: Pick<UsersService, 'getChatIdentity'>;
   let server: { to: jest.Mock };
@@ -38,6 +40,11 @@ describe('ChatGateway', () => {
         .fn()
         .mockResolvedValue({ username: 'test', color: '#F94144' }),
     };
+    dbService = {
+      stream: {
+        findUnique: jest.fn().mockResolvedValue({ isBanned: false }),
+      },
+    } as unknown as Pick<DbService, 'stream'>;
     server = { to: jest.fn().mockReturnValue({ emit: jest.fn() }) };
 
     gateway = new ChatGateway(
@@ -45,6 +52,7 @@ describe('ChatGateway', () => {
       configService as ConfigService,
       moderationService as ModerationService,
       usersService as UsersService,
+      dbService as DbService,
     );
     gateway.server = server as unknown as Server;
   });
@@ -77,6 +85,18 @@ describe('ChatGateway', () => {
 
       expect(jwtService.verify).not.toHaveBeenCalled();
       expect(client.data.user).toBeUndefined();
+    });
+
+    it('rejects banned streams before joining room', async () => {
+      const client = createClient();
+      (dbService.stream.findUnique as jest.Mock).mockResolvedValue({
+        isBanned: true,
+      });
+
+      await expect(
+        gateway.handleJoinRoom(client, { streamId: 'stream-1' }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(client.join).not.toHaveBeenCalled();
     });
 
     it('does not throw for invalid token', () => {

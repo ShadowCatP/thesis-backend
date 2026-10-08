@@ -50,7 +50,7 @@ export class FollowsService {
 
   async getFollowedStreams(followerId: string) {
     const rows = await this.db.follow.findMany({
-      where: { followerId },
+      where: { followerId, following: { stream: { isBanned: false } } },
       select: {
         following: {
           select: {

@@ -36,7 +36,7 @@ export class StreamsService {
       where: { id: dto.path },
     });
 
-    if (!stream || stream.streamKey !== dto.token) {
+    if (!stream || stream.isBanned || stream.streamKey !== dto.token) {
       throw new UnauthorizedException('Invalid stream key');
     }
   }
@@ -48,6 +48,7 @@ export class StreamsService {
     const streams = await this.db.stream.findMany({
       where: {
         isLive: true,
+        isBanned: false,
         ...(categorySlug ? { category: { slug: categorySlug } } : {}),
         ...(viewerId ? {} : { isAgeRestricted: false }),
       },
@@ -71,7 +72,7 @@ export class StreamsService {
     viewerId?: string,
   ): Promise<PublicStreamDetailsDto> {
     const stream = await this.db.stream.findUnique({
-      where: { id },
+      where: { id, isBanned: false },
       select: {
         id: true,
         title: true,
@@ -121,6 +122,11 @@ export class StreamsService {
   }
 
   async rotateKey(userId: string) {
+    const stream = await this.db.stream.findUnique({ where: { userId } });
+    if (stream?.isBanned) {
+      throw new ForbiddenException('Stream is banned');
+    }
+
     const streamKey = this.generateStreamKey();
 
     return this.db.stream.upsert({
@@ -133,6 +139,7 @@ export class StreamsService {
   async setLive(path: string, isLive: boolean) {
     const stream = await this.db.stream.findUnique({ where: { id: path } });
     if (!stream) return;
+    if (stream.isBanned && isLive) return;
 
     await this.db.stream.update({
       where: { id: path },
@@ -145,6 +152,9 @@ export class StreamsService {
 
     if (!stream || stream.userId !== userId) {
       throw new NotFoundException('Stream not found');
+    }
+    if (stream.isBanned) {
+      throw new ForbiddenException('Stream is banned');
     }
 
     if (dto.categoryId) {
@@ -167,6 +177,7 @@ export class StreamsService {
     const liveStreams = await this.db.stream.findMany({
       where: {
         isLive: true,
+        isBanned: false,
         ...(viewerId ? { userId: { not: viewerId } } : {}),
         ...(viewerId ? {} : { isAgeRestricted: false }),
       },
