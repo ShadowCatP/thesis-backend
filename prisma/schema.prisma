@@ -80,10 +80,12 @@ model StreamModerator {
 }
 
 model StreamRecording {
-  streamId  String    @id
-  stream    Stream    @relation(fields: [streamId], references: [id], onDelete: Cascade)
-  startedAt DateTime
-  endedAt   DateTime?
+  streamId    String    @id
+  stream      Stream    @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  startedAt   DateTime
+  endedAt     DateTime?
+  finalizedAt DateTime?
+  durationSec Int?
 
   @@index([endedAt])
 }
