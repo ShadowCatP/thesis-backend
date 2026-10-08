@@ -8,9 +8,10 @@ import { AdminStreamingService } from './admin-streaming.service';
 import { StorageModule } from '../storage/storage.module';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
+import { RecordingsModule } from '../recordings/recordings.module';
 
 @Module({
-  imports: [UsersModule, StreamsModule, StorageModule],
+  imports: [UsersModule, StreamsModule, StorageModule, RecordingsModule],
   providers: [
     AdminGuard,
     AdminUsersService,

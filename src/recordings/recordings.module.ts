@@ -4,6 +4,7 @@ import { RecordingsController } from './recordings.controller';
 
 @Module({
   providers: [RecordingsService],
+  exports: [RecordingsService],
   controllers: [RecordingsController],
 })
 export class RecordingsModule {}
