@@ -53,6 +53,8 @@ model Stream {
   categoryId String?
   category   StreamCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  recording StreamRecording?
+
   streamModerators StreamModerator[]
 }
 
@@ -75,6 +77,15 @@ model StreamModerator {
   createdAt DateTime @default(now())
 
   @@id([streamId, userId])
+}
+
+model StreamRecording {
+  streamId  String    @id
+  stream    Stream    @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  startedAt DateTime
+  endedAt   DateTime?
+
+  @@index([endedAt])
 }
 
 model Follow {
