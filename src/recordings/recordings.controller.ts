@@ -1,17 +1,16 @@
 import {
   Controller,
   Get,
+  NotFoundException,
+  Param,
+  Query,
   Res,
-  StreamableFile,
-  UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RecordingsService } from './recordings.service';
+import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AccessTokenUser } from '../auth/types/current-user.type';
-import type { Response } from 'express';
+import { RecordingsService } from './recordings.service';
 
-@UseGuards(JwtAuthGuard)
 @Controller('recordings')
 export class RecordingsController {
   constructor(private recordingsService: RecordingsService) {}
@@ -28,17 +27,21 @@ export class RecordingsController {
     };
   }
 
-  @Get('me/download')
-  async download(
-    @CurrentUser() user: AccessTokenUser,
-    @Res({ passthrough: true }) res: Response,
+  @Get(':streamId/video')
+  async video(
+    @Param('streamId') streamId: string,
+    @Query('download') download: string | undefined,
+    @Res() res: Response,
   ) {
-    const body = await this.recordingsService.openDownload(user.id);
-    const day = new Date().toISOString().slice(0, 10);
-    res.set({
-      'Content-Type': 'video/mp4',
-      'Content-Disposition': `attachment; filename="stream-${day}.mp4"`,
+    const rec = await this.recordingsService.getForStream(streamId);
+    if (!rec) throw new NotFoundException();
+
+    if (download !== undefined) {
+      res.attachment(`stream-${rec.endedAt.toISOString().slice(0, 10)}.mp4`);
+    }
+
+    res.sendFile(this.recordingsService.videoPath(streamId), (err) => {
+      if (err && !res.headersSent) res.status(404).end();
     });
-    return new StreamableFile(body);
   }
 }
