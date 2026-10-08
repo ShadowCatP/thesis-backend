@@ -34,12 +34,15 @@ model User {
 }
 
 model Stream {
-  id              String  @id @default(cuid(2))
-  streamKey       String  @unique
+  id              String    @id @default(cuid(2))
+  streamKey       String    @unique
   title           String?
-  isLive          Boolean @default(false)
+  isLive          Boolean   @default(false)
   thumbnailUrl    String?
-  isAgeRestricted Boolean @default(false)
+  isAgeRestricted Boolean   @default(false)
+  isBanned        Boolean   @default(false)
+  bannedAt        DateTime?
+  banReason       String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

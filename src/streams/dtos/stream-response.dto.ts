@@ -16,6 +16,8 @@ export interface StreamResponseDto {
   streamKey: string;
   title: string | null;
   isLive: boolean;
+  isBanned: boolean;
+  banReason: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

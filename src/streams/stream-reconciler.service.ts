@@ -3,10 +3,7 @@ import { DbService } from '../db/db.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
-
-interface MediaMtxPathsListResponse {
-  items: { name: string; ready: boolean }[];
-}
+import type { MediaMtxPathsListResponse } from '../common/types/media-mtx.type';
 
 const MIN_HLS_SEGMENTS = 2;
 
@@ -55,23 +52,32 @@ export class StreamReconcilerService implements OnModuleInit {
         return;
       }
 
+      const allStreams = await this.db.stream.findMany({
+        select: { id: true, isLive: true, isBanned: true },
+      });
+      const bannedIds = new Set(
+        allStreams
+          .filter((stream) => stream.isBanned)
+          .map((stream) => stream.id),
+      );
+
       const liveIds = new Set(
         (
           await Promise.all(
             readyIds.map(async (id) =>
-              (await this.hasEnoughHlsSegments(id)) ? id : null,
+              !bannedIds.has(id) && (await this.hasEnoughHlsSegments(id))
+                ? id
+                : null,
             ),
           )
         ).filter((id): id is string => id !== null),
       );
 
-      const allStreams = await this.db.stream.findMany({
-        select: { id: true, isLive: true },
-      });
-
-      const toGoLive = allStreams.filter((s) => !s.isLive && liveIds.has(s.id));
+      const toGoLive = allStreams.filter(
+        (s) => !s.isBanned && !s.isLive && liveIds.has(s.id),
+      );
       const toGoOffline = allStreams.filter(
-        (s) => s.isLive && !liveIds.has(s.id),
+        (s) => s.isLive && (s.isBanned || !liveIds.has(s.id)),
       );
 
       if (toGoLive.length > 0) {

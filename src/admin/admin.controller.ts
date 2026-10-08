@@ -19,11 +19,14 @@ import { SimulateViewerDto } from './dtos/simulate-viewer.dto';
 import { SimulateChatDto } from './dtos/simulate-chat.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { StartLoopStreamDto } from './dtos/start-loop-stream.dto';
+import { AdminService } from './admin.service';
+import { BanStreamDto } from './dtos/ban-stream.dto';
 
 @UseGuards(JwtAuthGuard, AdminGuard)
 @Controller('admin')
 export class AdminController {
   constructor(
+    private adminService: AdminService,
     private adminUsersService: AdminUsersService,
     private adminSimulationService: AdminSimulationService,
     private adminStreamingService: AdminStreamingService,
@@ -47,6 +50,16 @@ export class AdminController {
   @Get('streams')
   getAllStreams() {
     return this.adminStreamingService.getStreams();
+  }
+
+  @Post('streams/:id/ban')
+  banStream(@Param('id') id: string, @Body() dto: BanStreamDto) {
+    return this.adminService.banStream(id, dto.reason);
+  }
+
+  @Delete('streams/:id/ban')
+  unbanStream(@Param('id') id: string) {
+    return this.adminService.unbanStream(id);
   }
 
   @Post('streams/:id/simulate-viewers')
