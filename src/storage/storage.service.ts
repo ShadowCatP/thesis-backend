@@ -1,5 +1,6 @@
 import {
   CreateBucketCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   PutBucketPolicyCommand,
@@ -15,10 +16,12 @@ const AVATARS_BUCKET_NAME = 'avatars';
 const CATEGORIES_BUCKET_NAME = 'categories';
 const THUMBNAILS_BUCKET_NAME = 'thumbnails';
 const DEBUG_VIDEOS_BUCKET_NAME = 'debug-videos';
+const RECORDINGS_BUCKET_NAME = 'recordings';
 const PUBLIC_BUCKETS = [
   AVATARS_BUCKET_NAME,
   CATEGORIES_BUCKET_NAME,
   THUMBNAILS_BUCKET_NAME,
+  RECORDINGS_BUCKET_NAME,
 ];
 
 @Injectable()
@@ -88,6 +91,24 @@ export class StorageService implements OnModuleInit {
       new GetObjectCommand({ Bucket: DEBUG_VIDEOS_BUCKET_NAME, Key: key }),
     );
     return res.Body as Readable;
+  }
+
+  async uploadRecording(streamId: string, body: Buffer): Promise<string> {
+    const key = `${streamId}.mp4`;
+    return this.uploadObject(RECORDINGS_BUCKET_NAME, key, body, 'video/mp4');
+  }
+
+  async downloadRecording(key: string): Promise<Readable> {
+    const res = await this.client.send(
+      new GetObjectCommand({ Bucket: RECORDINGS_BUCKET_NAME, Key: key }),
+    );
+    return res.Body as Readable;
+  }
+
+  async deleteRecording(key: string): Promise<void> {
+    await this.client.send(
+      new DeleteObjectCommand({ Bucket: RECORDINGS_BUCKET_NAME, Key: key }),
+    );
   }
 
   getAvatarUrl(key: string): string {

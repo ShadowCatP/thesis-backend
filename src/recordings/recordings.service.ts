@@ -1,11 +1,12 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { DbService } from '../db/db.service';
 import { ConfigService } from '@nestjs/config';
+import { StorageService } from '../storage/storage.service';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Readable } from 'stream';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { join, resolve } from 'path';
-import { mkdir, readdir, rename, rm, rmdir, stat } from 'fs/promises';
+import { mkdir, readFile, readdir, rm, rmdir, stat } from 'fs/promises';
 import { promisify } from 'util';
 import { execFile } from 'child_process';
 
@@ -28,6 +29,7 @@ export class RecordingsService {
   constructor(
     private db: DbService,
     private config: ConfigService,
+    private storage: StorageService,
   ) {
     this.dir = config.getOrThrow<string>('RECORDINGS_DIR');
     this.playbackUrl = config.getOrThrow<string>('MEDIAMTX_PLAYBACK_URL');
@@ -79,12 +81,13 @@ export class RecordingsService {
     }
   }
 
-  async getForStream(streamId: string) {
+  async getForStream(streamId: string, userId?: string) {
     const rec = await this.db.streamRecording.findFirst({
       where: {
         streamId,
         finalizedAt: { not: null },
-        stream: { isBanned: false },
+        storageKey: { not: null },
+        stream: { isBanned: false, ...(userId ? { userId } : {}) },
       },
     });
     return rec?.endedAt ? { ...rec, endedAt: rec.endedAt } : null;
@@ -92,7 +95,11 @@ export class RecordingsService {
 
   async getForUser(userId: string) {
     const rec = await this.db.streamRecording.findFirst({
-      where: { stream: { userId }, endedAt: { not: null } },
+      where: {
+        stream: { userId, isBanned: false },
+        endedAt: { not: null },
+        storageKey: { not: null },
+      },
     });
     if (!rec?.endedAt) return null;
 
@@ -106,41 +113,19 @@ export class RecordingsService {
     const rec = await this.getForUser(userId);
     if (!rec) throw new NotFoundException('No recording available');
 
-    const listRes = await fetch(
-      `${this.playbackUrl}/list?path=${encodeURIComponent(rec.streamId)}`,
-    );
-    if (!listRes.ok) throw new NotFoundException('No recording available');
-    const segments = (await listRes.json()) as PlaybackSegment[];
+    if (!rec.storageKey) throw new NotFoundException('No recording available');
+    return this.storage.downloadRecording(rec.storageKey);
+  }
 
-    const from = rec.startedAt.getTime();
-    const to = rec.endedAt.getTime();
-    const inSession = segments
-      .map((s) => {
-        const start = Date.parse(s.start);
-        return { raw: s.start, start, end: start + s.duration * 1000 };
-      })
-      .filter((s) => s.end > from && s.start < to)
-      .sort((a, b) => a.start - b.start);
-
-    if (inSession.length === 0) {
+  async openStreamDownload(
+    streamId: string,
+    userId?: string,
+  ): Promise<Readable> {
+    const rec = await this.getForStream(streamId, userId);
+    if (!rec?.storageKey) {
       throw new NotFoundException('No recording available');
     }
-
-    const first = inSession[0];
-    const last = inSession[inSession.length - 1];
-    const durationSec = (last.end - first.start) / 1000;
-
-    const params = new URLSearchParams({
-      path: rec.streamId,
-      start: first.raw,
-      duration: String(durationSec),
-      format: 'mp4',
-    });
-    const res = await fetch(`${this.playbackUrl}/get?${params}`);
-    if (!res.ok || !res.body)
-      throw new NotFoundException('Recording unavailable');
-
-    return Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]);
+    return this.storage.downloadRecording(rec.storageKey);
   }
 
   @Cron(CronExpression.EVERY_MINUTE)
@@ -246,43 +231,61 @@ export class RecordingsService {
     });
 
     await mkdir(this.dir, { recursive: true });
-    const out = this.videoPath(streamId);
-    const tmp = `${out}.tmp`;
+    const tmp = `${this.videoPath(streamId)}.tmp`;
     await rm(tmp, { force: true });
 
-    await run(
-      'ffmpeg',
-      [
-        '-y',
-        '-v',
-        'error',
-        '-i',
-        `${this.playbackUrl}/get?${params}`,
-        '-c',
-        'copy',
-        '-movflags',
-        '+faststart',
-        '-f',
-        'mp4',
-        tmp,
-      ],
-      { timeout: 30 * 60 * 1000 },
-    );
-    await rename(tmp, out);
+    let storageKey: string | undefined;
+    try {
+      await run(
+        'ffmpeg',
+        [
+          '-y',
+          '-v',
+          'error',
+          '-i',
+          `${this.playbackUrl}/get?${params}`,
+          '-c',
+          'copy',
+          '-movflags',
+          '+faststart',
+          '-f',
+          'mp4',
+          tmp,
+        ],
+        { timeout: 30 * 60 * 1000 },
+      );
+      storageKey = await this.storage.uploadRecording(
+        streamId,
+        await readFile(tmp),
+      );
 
-    const res = await this.db.streamRecording.updateMany({
-      where: { streamId, endedAt },
-      data: { finalizedAt: new Date(), durationSec: Math.round(durationSec) },
-    });
-    if (res.count === 0) {
-      await rm(out, { force: true });
-      return;
+      const res = await this.db.streamRecording.updateMany({
+        where: { streamId, endedAt },
+        data: {
+          finalizedAt: new Date(),
+          durationSec: Math.round(durationSec),
+          storageKey,
+        },
+      });
+      if (res.count === 0) {
+        await this.storage.deleteRecording(storageKey);
+        return;
+      }
+      await this.deleteFiles(streamId, endedAt);
+    } catch (error) {
+      if (storageKey) await this.storage.deleteRecording(storageKey);
+      throw error;
+    } finally {
+      await rm(tmp, { force: true });
     }
-    await this.deleteFiles(streamId, endedAt);
   }
 
   async removeFinal(streamId: string, endedAt = new Date()) {
-    await rm(this.videoPath(streamId), { force: true });
+    const rec = await this.db.streamRecording.findUnique({
+      where: { streamId },
+    });
+    if (rec?.storageKey) await this.storage.deleteRecording(rec.storageKey);
+    await rm(`${this.videoPath(streamId)}.tmp`, { force: true });
     await this.deleteFiles(streamId, endedAt).catch(() => {});
   }
 

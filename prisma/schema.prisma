@@ -86,6 +86,7 @@ model StreamRecording {
   endedAt     DateTime?
   finalizedAt DateTime?
   durationSec Int?
+  storageKey  String?
 
   @@index([endedAt])
 }
