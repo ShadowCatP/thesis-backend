@@ -5,8 +5,9 @@ import { StorageService } from '../storage/storage.service';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Readable } from 'stream';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { join, resolve } from 'path';
-import { mkdir, readFile, readdir, rm, rmdir, stat } from 'fs/promises';
+import { join } from 'path';
+import { mkdtemp, readFile, rm } from 'fs/promises';
+import { tmpdir } from 'os';
 import { promisify } from 'util';
 import { execFile } from 'child_process';
 
@@ -22,7 +23,6 @@ type PlaybackSegment = { start: string; duration: number };
 @Injectable()
 export class RecordingsService {
   private readonly logger = new Logger(RecordingsService.name);
-  private readonly dir: string;
   private readonly playbackUrl: string;
   private readonly finalizing = new Set<string>();
 
@@ -31,12 +31,7 @@ export class RecordingsService {
     private config: ConfigService,
     private storage: StorageService,
   ) {
-    this.dir = config.getOrThrow<string>('RECORDINGS_DIR');
     this.playbackUrl = config.getOrThrow<string>('MEDIAMTX_PLAYBACK_URL');
-  }
-
-  videoPath(streamId: string) {
-    return resolve(join(this.dir, `${streamId}.mp4`));
   }
 
   @OnEvent('stream.status-changed')
@@ -60,7 +55,7 @@ export class RecordingsService {
           continue;
         }
 
-        if (existing) await this.removeFinal(streamId, existing.endedAt!);
+        if (existing) await this.removeFinal(streamId);
 
         await this.db.streamRecording.upsert({
           where: { streamId },
@@ -130,49 +125,10 @@ export class RecordingsService {
 
   @Cron(CronExpression.EVERY_MINUTE)
   async tick() {
-    await this.trimOpenSessions().catch((e) => this.logger.warn(`trim: ${e}`));
     await this.finalizePending().catch((e) =>
       this.logger.warn(`finalize: ${e}`),
     );
     await this.purgeOld().catch((e) => this.logger.warn(`purge: ${e}`));
-  }
-
-  private async deleteFiles(streamId: string, endedAt: Date) {
-    const dir = join(this.dir, streamId);
-    let files: string[];
-    try {
-      files = await readdir(dir);
-    } catch {
-      return;
-    }
-
-    const limit = endedAt.getTime() + 5_000;
-    for (const f of files) {
-      const p = join(dir, f);
-      if ((await stat(p)).mtimeMs <= limit) await rm(p, { force: true });
-    }
-    if ((await readdir(dir)).length === 0) await rmdir(dir).catch(() => {});
-  }
-
-  private async trimOpenSessions() {
-    const open = await this.db.streamRecording.findMany({
-      where: { endedAt: null },
-      select: { streamId: true },
-    });
-    for (const { streamId } of open) {
-      const dir = join(this.dir, streamId);
-      const files = await readdir(dir).catch(() => [] as string[]);
-      const segs = files
-        .map((f) => ({ f, start: parseInt(f, 10) * 1000 }))
-        .filter((s) => Number.isFinite(s.start))
-        .sort((a, b) => a.start - b.start);
-      if (!segs.length) continue;
-
-      const cutoff = segs[0].start + RECORDING_MAX_MS - 60_000;
-      for (const s of segs) {
-        if (s.start >= cutoff) await rm(join(dir, s.f), { force: true });
-      }
-    }
   }
 
   private async finalizePending() {
@@ -230,8 +186,8 @@ export class RecordingsService {
       format: 'mp4',
     });
 
-    await mkdir(this.dir, { recursive: true });
-    const tmp = `${this.videoPath(streamId)}.tmp`;
+    const workDir = await mkdtemp(join(tmpdir(), 'recording-'));
+    const tmp = join(workDir, 'recording.mp4');
     await rm(tmp, { force: true });
 
     let storageKey: string | undefined;
@@ -271,22 +227,19 @@ export class RecordingsService {
         await this.storage.deleteRecording(storageKey);
         return;
       }
-      await this.deleteFiles(streamId, endedAt);
     } catch (error) {
       if (storageKey) await this.storage.deleteRecording(storageKey);
       throw error;
     } finally {
-      await rm(tmp, { force: true });
+      await rm(workDir, { recursive: true, force: true });
     }
   }
 
-  async removeFinal(streamId: string, endedAt = new Date()) {
+  async removeFinal(streamId: string) {
     const rec = await this.db.streamRecording.findUnique({
       where: { streamId },
     });
     if (rec?.storageKey) await this.storage.deleteRecording(rec.storageKey);
-    await rm(`${this.videoPath(streamId)}.tmp`, { force: true });
-    await this.deleteFiles(streamId, endedAt).catch(() => {});
   }
 
   private async purgeOld() {
@@ -294,7 +247,7 @@ export class RecordingsService {
       where: { endedAt: { lt: new Date(Date.now() - MAX_AGE_MS) } },
     });
     for (const rec of old) {
-      await this.removeFinal(rec.streamId, rec.endedAt!);
+      await this.removeFinal(rec.streamId);
       await this.db.streamRecording.delete({
         where: { streamId: rec.streamId },
       });

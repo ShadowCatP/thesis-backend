@@ -4,12 +4,8 @@ services:
     container_name: backend-staging
     restart: unless-stopped
     env_file: .env
-    environment:
-      RECORDINGS_DIR: /recordings
     ports:
       - '3000:3000'
-    volumes:
-      - ../media/recordings:/recordings
     networks:
       - app_net
     healthcheck:
