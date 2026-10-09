@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AdminStreamingService } from './admin-streaming.service';
 import type { MediaMtxPathResponse } from '../common/types/media-mtx.type';
+import { RecordingsService } from '../recordings/recordings.service';
 
 @Injectable()
 export class AdminService {
@@ -19,6 +20,7 @@ export class AdminService {
     private adminStreamingService: AdminStreamingService,
     private events: EventEmitter2,
     private config: ConfigService,
+    private recordingsService: RecordingsService,
   ) {}
 
   async banStream(streamId: string, reason?: string) {
@@ -44,6 +46,8 @@ export class AdminService {
     this.adminStreamingService.stopStream(streamId);
 
     await this.kickPublisher(streamId);
+    await this.recordingsService.removeFinal(streamId);
+    await this.db.streamRecording.deleteMany({ where: { streamId } });
 
     if (stream.isLive) {
       this.events.emit('stream.status-changed', [{ streamId, isLive: false }]);
