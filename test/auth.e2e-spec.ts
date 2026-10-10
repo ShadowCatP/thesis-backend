@@ -6,6 +6,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { DbService } from '../src/db/db.service';
+import { StorageService } from '../src/storage/storage.service';
 
 describe('Auth routes (e2e)', () => {
   let app: INestApplication<App>;
@@ -21,7 +22,10 @@ describe('Auth routes (e2e)', () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(StorageService)
+      .useValue({})
+      .compile();
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
