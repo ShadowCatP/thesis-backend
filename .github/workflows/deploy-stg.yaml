@@ -9,6 +9,7 @@ on:
 jobs:
   test:
     runs-on: [self-hosted, Linux, ARM64]
+    environment: staging
 
     steps:
       - name: Checkout
@@ -31,8 +32,20 @@ jobs:
       - name: Generate Prisma Client
         run: pnpm prisma generate
 
-      - name: Run tests
+      - name: Write test environment
+        run: |
+          echo '${{ toJson(vars) }}' | jq -r 'to_entries | .[] | "\(.key)=\(.value)"' > .env
+          echo '${{ toJson(secrets) }}' | jq -r 'to_entries | .[] | "\(.key)=\(.value)"' >> .env
+
+      - name: Run unit tests
         run: pnpm test
+
+      - name: Run integration tests
+        run: pnpm test:e2e --runInBand
+
+      - name: Remove test environment
+        if: ${{ always() }}
+        run: rm -f .env
 
       - name: Ensure shared network exists
         run: docker network inspect app_net >/dev/null 2>&1 || docker network create app_net
