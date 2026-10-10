@@ -37,6 +37,11 @@ jobs:
           echo '${{ toJson(vars) }}' | jq -r 'to_entries | .[] | "\(.key)=\(.value)"' > .env
           echo '${{ toJson(secrets) }}' | jq -r 'to_entries | .[] | "\(.key)=\(.value)"' >> .env
 
+      - name: Configure host endpoints for integration tests
+        run: |
+          sed -i 's#@postgres:#@127.0.0.1:#g' .env
+          sed -i 's#http://minio:#http://127.0.0.1:#g' .env
+
       - name: Run unit tests
         run: pnpm test
 

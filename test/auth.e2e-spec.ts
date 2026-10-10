@@ -9,6 +9,7 @@ import { DbService } from '../src/db/db.service';
 
 describe('Auth routes (e2e)', () => {
   let app: INestApplication<App>;
+  let userRegistered = false;
 
   const uniqueId = randomUUID().replaceAll('-', '');
   const credentials = {
@@ -36,11 +37,16 @@ describe('Auth routes (e2e)', () => {
   afterAll(async () => {
     if (!app) return;
 
-    const db = app.get(DbService);
-    await db.user.deleteMany({
-      where: { email: credentials.email },
-    });
-    await app.close();
+    try {
+      if (userRegistered) {
+        const db = app.get(DbService);
+        await db.user.deleteMany({
+          where: { email: credentials.email },
+        });
+      }
+    } finally {
+      await app.close();
+    }
   });
 
   it('registers a user and sets auth cookies', async () => {
@@ -48,6 +54,7 @@ describe('Auth routes (e2e)', () => {
       .post('/api/auth/register')
       .send(credentials)
       .expect(204);
+    userRegistered = true;
 
     expect(response.headers['set-cookie']).toEqual(
       expect.arrayContaining([
