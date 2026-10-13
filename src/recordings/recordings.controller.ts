@@ -37,7 +37,8 @@ export class RecordingsController {
     @CurrentUser() user: AccessTokenUser | null,
     @Res() res: Response,
   ) {
-    const rec = await this.recordingsService.getForStream(streamId, user?.id);
+    const ownerId = download !== undefined ? user?.id : undefined;
+    const rec = await this.recordingsService.getForStream(streamId, ownerId);
     if (!rec) throw new NotFoundException();
 
     if (download !== undefined) {
@@ -46,7 +47,7 @@ export class RecordingsController {
 
     const body = await this.recordingsService.openStreamDownload(
       streamId,
-      user?.id,
+      ownerId,
     );
     res.type('video/mp4');
     body.pipe(res);
