@@ -74,7 +74,7 @@ export class AdminSimulationService {
   private heartbeatAll() {
     for (const [streamId, sessionIds] of this.simulatedViewers) {
       for (const sessionId of sessionIds) {
-        this.viewerService.heartbeat(streamId, sessionId);
+        this.viewerService.heartbeat(streamId, sessionId, sessionId);
       }
     }
   }

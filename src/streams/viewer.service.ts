@@ -6,17 +6,36 @@ const HEARTBEAT_INTERVAL_MS = 15_000;
 
 @Injectable()
 export class ViewerService implements OnModuleDestroy {
-  // streamId -> (sessionId -> lastSeenAt)
-  // ? should consider implementing it in key value storage like redis
-  heartbeats = new Map<string, Map<string, number>>();
+  // streamId -> (sessionId -> (socketId -> lastSeenAt))
+  heartbeats = new Map<string, Map<string, Map<string, number>>>();
 
-  heartbeat(streamId: string, sessionId: string) {
+  heartbeat(streamId: string, sessionId: string, socketId: string) {
     let sessions = this.heartbeats.get(streamId);
     if (!sessions) {
       sessions = new Map();
       this.heartbeats.set(streamId, sessions);
     }
-    sessions.set(sessionId, Date.now());
+
+    let sockets = sessions.get(sessionId);
+    if (!sockets) {
+      sockets = new Map();
+      sessions.set(sessionId, sockets);
+    }
+    sockets.set(socketId, Date.now());
+  }
+
+  disconnect(streamId: string, sessionId: string, socketId: string) {
+    const sessions = this.heartbeats.get(streamId);
+    if (!sessions) return;
+
+    const sockets = sessions.get(sessionId);
+    if (!sockets) return;
+
+    sockets.delete(socketId);
+    if (sockets.size > 0) return;
+
+    sessions.delete(sessionId);
+    if (sessions.size === 0) this.heartbeats.delete(streamId);
   }
 
   getViewerCount(streamId: string) {
@@ -25,8 +44,10 @@ export class ViewerService implements OnModuleDestroy {
 
     const cutoff = Date.now() - HEARTBEAT_WINDOW_MS;
     let count = 0;
-    for (const lastSeen of sessions.values()) {
-      if (lastSeen >= cutoff) count++;
+    for (const sockets of sessions.values()) {
+      if ([...sockets.values()].some((lastSeen) => lastSeen >= cutoff)) {
+        count++;
+      }
     }
     return count;
   }
@@ -41,8 +62,11 @@ export class ViewerService implements OnModuleDestroy {
   private checkHeartbeats() {
     const cutoff = Date.now() - HEARTBEAT_WINDOW_MS;
     for (const [streamId, sessions] of this.heartbeats) {
-      for (const [sessionId, lastSeen] of sessions) {
-        if (lastSeen < cutoff) sessions.delete(sessionId);
+      for (const [sessionId, sockets] of sessions) {
+        for (const [socketId, lastSeen] of sockets) {
+          if (lastSeen < cutoff) sockets.delete(socketId);
+        }
+        if (sockets.size === 0) sessions.delete(sessionId);
       }
       if (sessions.size === 0) this.heartbeats.delete(streamId);
     }

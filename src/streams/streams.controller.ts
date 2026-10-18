@@ -17,7 +17,6 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import type { AccessTokenUser } from '../auth/types/current-user.type';
-import { HeartbeatDto } from './dtos/heartbeat.dto';
 import { HookStreamUpdateDto, UpdateStreamDto } from './dtos/update-stream.dto';
 import { ValidateStreamKeyDto } from './dtos/validate-stream-key.dto';
 import { StreamHookGuard } from './guards/stream-hook.guard';
@@ -104,12 +103,6 @@ export class StreamsController {
     @CurrentUser() user: AccessTokenUser,
   ) {
     return this.streamsService.updateStream(user.id, id, dto);
-  }
-
-  @Post(':id/heartbeat')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  heartbeat(@Param('id') id: string, @Body() dto: HeartbeatDto) {
-    this.viewerService.heartbeat(id, dto.sessionId);
   }
 
   @UseGuards(JwtAuthGuard)

@@ -1,6 +1,9 @@
 import { IsString } from 'class-validator';
 
-export class HeartbeatDto {
+export class ViewerHeartbeatDto {
+  @IsString()
+  streamId!: string;
+
   @IsString()
   sessionId!: string;
 }
