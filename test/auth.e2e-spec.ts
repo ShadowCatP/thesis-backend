@@ -1,15 +1,10 @@
-import { ValidationPipe } from '@nestjs/common';
-import type { INestApplication } from '@nestjs/common';
-import { Test, type TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import type { App } from 'supertest/types';
-import { AppModule } from '../src/app.module';
 import { DbService } from '../src/db/db.service';
-import { StorageService } from '../src/storage/storage.service';
+import { createE2eApp, type E2eApp } from './create-e2e-app';
 
 describe('Auth routes (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: E2eApp;
   let userRegistered = false;
 
   const uniqueId = randomUUID().replaceAll('-', '');
@@ -20,22 +15,7 @@ describe('Auth routes (e2e)', () => {
   };
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideProvider(StorageService)
-      .useValue({})
-      .compile();
-
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        transform: true,
-      }),
-    );
-    await app.init();
+    app = await createE2eApp();
   });
 
   afterAll(async () => {
