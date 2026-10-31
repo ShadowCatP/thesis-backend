@@ -119,6 +119,8 @@ export class ChatGateway implements OnGatewayConnection {
         color: identity.color,
       };
     }
+
+    return { joined: true };
   }
 
   @SubscribeMessage('leaveRoom')
