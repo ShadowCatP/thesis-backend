@@ -8,5 +8,6 @@
   },
   "transformIgnorePatterns": [
     "node_modules/(?!.*(@nestjs/schedule|@nestjs/event-emitter|cookie))"
-  ]
+  ],
+  "verbose": true
 }

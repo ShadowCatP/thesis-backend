@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Server } from 'socket.io';
+import { WsException } from '@nestjs/websockets';
 import { ACCESS_COOKIE_NAME } from '../auth/auth.config';
 import { ChatGateway } from './chat.gateway';
 import { ModerationService } from '../streams/moderation.service';
@@ -147,25 +148,29 @@ describe('ChatGateway', () => {
   });
 
   describe('handleMessage', () => {
-    it('rejects unauthenticated sender', () => {
+    it('rejects unauthenticated sender', async () => {
       const client = createClient();
 
-      expect(() =>
+      await expect(
         gateway.handleMessage(client, {
           streamId: 'stream-1',
           content: 'hello',
         }),
-      ).toThrow(UnauthorizedException);
+      ).rejects.toThrow(UnauthorizedException);
     });
 
-    it('broadcasts message with sender and role', () => {
+    it('broadcasts message with current sender identity and role', async () => {
       const client = createClient();
       client.data.user = { id: 'user-1', username: 'alice' };
-      client.data.role = 'moderator';
       const room = { emit: jest.fn() };
       server.to.mockReturnValue(room);
+      (moderationService.getRole as jest.Mock).mockResolvedValue('moderator');
+      (usersService.getChatIdentity as jest.Mock).mockResolvedValue({
+        username: 'updated-alice',
+        color: '#43AA8B',
+      });
 
-      gateway.handleMessage(client, {
+      await gateway.handleMessage(client, {
         streamId: 'stream-1',
         content: 'hello',
       });
@@ -175,7 +180,8 @@ describe('ChatGateway', () => {
         'message',
         expect.objectContaining({
           userId: 'user-1',
-          username: 'alice',
+          username: 'updated-alice',
+          color: '#43AA8B',
           role: 'moderator',
           content: 'hello',
         }),
@@ -193,7 +199,7 @@ describe('ChatGateway', () => {
           streamId: 'stream-1',
           messageId: 'message-1',
         }),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toThrow(WsException);
     });
 
     it.each(['owner', 'moderator'] as const)(
