@@ -111,6 +111,19 @@ describe('UsersController', () => {
     });
   });
 
+  describe('deleteMe', () => {
+    it('should delete the authenticated user', async () => {
+      const mockUser = createMockAccessTokenUser({ id: 'user-1' });
+      const deletedUser = { id: 'user-1' };
+      usersService.deleteUser.mockResolvedValue(deletedUser as never);
+
+      const result = await controller.deleteMe(mockUser);
+
+      expect(usersService.deleteUser).toHaveBeenCalledWith('user-1');
+      expect(result).toEqual(deletedUser);
+    });
+  });
+
   describe('followUser', () => {
     it('should follow existing user', async () => {
       const mockUser = createMockAccessTokenUser({ id: 'user-1' });

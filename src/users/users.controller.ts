@@ -57,6 +57,12 @@ export class UsersController {
     return this.usersService.updateUser(user.id, dto, avatar);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Delete('me')
+  deleteMe(@CurrentUser() user: AccessTokenUser) {
+    return this.usersService.deleteUser(user.id);
+  }
+
   @Get('colors')
   listColors() {
     return USER_COLORS;

@@ -60,6 +60,10 @@ export class UsersService {
     return this.db.user.create({ data });
   }
 
+  deleteUser(userId: string) {
+    return this.db.user.delete({ where: { id: userId } });
+  }
+
   updateRefreshTokenHash(userId: string, refreshTokenHash: string | null) {
     return this.db.user.update({
       where: { id: userId },
