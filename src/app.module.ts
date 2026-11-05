@@ -25,7 +25,7 @@ import { RecordingsModule } from './recordings/recordings.module';
     DbModule,
     ChatModule,
     StreamsModule,
-    ScheduleModule.forRoot(),
+    ...(process.env.NODE_ENV === 'test' ? [] : [ScheduleModule.forRoot()]),
     StorageModule,
     FollowsModule,
     CategoriesModule,
