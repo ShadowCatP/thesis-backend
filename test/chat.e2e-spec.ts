@@ -108,6 +108,28 @@ describe('Chat gateway', () => {
     await expect(roomBMessage).rejects.toThrow('Timed out');
   });
 
+  it('delivers messages from one authenticated user to another in the same room', async () => {
+    const sender = await connectClient(owner.cookies);
+    const recipient = await connectClient(viewer.cookies);
+
+    await joinRoom(sender, streamId);
+    await joinRoom(recipient, streamId);
+
+    const receivedMessage = waitForEvent<ChatMessage>(recipient, 'message');
+    sender.emit('sendMessage', {
+      streamId,
+      content: 'authenticated user message',
+    });
+
+    await expect(receivedMessage).resolves.toEqual(
+      expect.objectContaining({
+        userId: owner.id,
+        username: owner.username,
+        content: 'authenticated user message',
+      }),
+    );
+  });
+
   it('allows anonymous users to receive messages but not send them', async () => {
     const anonymousReceiver = await connectClient();
     const authenticatedSender = await connectClient(owner.cookies);
